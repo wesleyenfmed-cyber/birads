@@ -265,7 +265,7 @@ ULTRASSONOGRAFIA MAMÁRIA E AXILAR
 
 <div class="card no-print" id="analiseImagemIA">
 <h2>Análise da imagem com ChatGPT gratuito</h2>
-<p><small>Fluxo gratuito, sem API, sem Gemini e sem cobrança. A imagem será analisada nesta conversa do ChatGPT: você precisará anexá-la manualmente quando a conversa abrir. Depois, cole aqui a resposta para preencher os campos.</small></p>
+<p><small>Fluxo gratuito, sem API e sem Gemini. Ao preparar, o iPhone abrirá o menu de compartilhamento com a foto e a instrução de análise juntas. Escolha ChatGPT; a foto já seguirá anexada, sem precisar procurá-la novamente. No ChatGPT, basta enviar a mensagem.</small></p>
 <label>Foto do ultrassom</label>
 <input type="file" id="fotoAnalise" accept="image/*">
 <div id="previewAnalise" style="margin-top:10px"></div>
@@ -364,17 +364,35 @@ document.getElementById("fotoAnalise").addEventListener("change",function(event)
  img.style.cssText="display:block;max-width:100%;max-height:340px;margin:auto;border-radius:8px";
  area.appendChild(img);
 });
-function prepararAnaliseChatGPT(){
- const arquivo=document.getElementById("fotoAnalise").files?.[0];
+async function prepararAnaliseChatGPT(){
+ const arquivo=document.getElementById("fotoAnalise").files?.[0] || fotosRegistradas[fotosRegistradas.length-1]?.arquivo;
  const status=document.getElementById("statusImagemIA");
- if(!arquivo){status.textContent="Selecione primeiro a foto do ultrassom.";return;}
- const instrucao=`Analise cuidadosamente esta imagem de ultrassonografia mamária. Faça uma descrição estruturada em português, distinguindo o que é realmente visível do que não pode ser avaliado nesta imagem estática. Não invente medidas, localização, Doppler, orientação ou margens. Leia as anotações do equipamento somente se estiverem legíveis. Informe lateralidade, localização/horário, distância do mamilo, três dimensões e unidade apenas se visíveis; tipo de achado; forma; orientação; margens; ecogenicidade; características posteriores; calcificações; vascularização somente se houver imagem Doppler; achados associados; limitações. Depois apresente uma descrição ultrassonográfica e uma categoria BI-RADS sugerida apenas se houver elementos suficientes, explicando a justificativa e a conduta a considerar. Se insuficiente, diga que não é possível classificar com segurança. Não substitua avaliação médica nem exame completo.
+ if(!arquivo){status.textContent="Selecione uma foto na área de análise ou em Registro fotográfico antes de continuar.";return;}
+ if(!arquivo.type.startsWith("image/")){status.textContent="O arquivo selecionado não é uma imagem.";return;}
+ const instrucao=`Analise cuidadosamente a imagem anexada de ultrassonografia mamária. Faça uma descrição estruturada em português, distinguindo o que é realmente visível do que não pode ser avaliado nesta imagem estática. Não invente medidas, localização, Doppler, orientação ou margens. Leia as anotações do equipamento somente se estiverem legíveis. Informe lateralidade, localização/horário, distância do mamilo, três dimensões e unidade apenas se visíveis; tipo de achado; forma; orientação; margens; ecogenicidade; características posteriores; calcificações; vascularização somente se houver imagem Doppler; achados associados; limitações. Depois apresente uma descrição ultrassonográfica e uma categoria BI-RADS sugerida apenas se houver elementos suficientes, explicando a justificativa e a conduta a considerar. Se insuficiente, diga que não é possível classificar com segurança. Não substitua avaliação médica nem exame completo.
 Ao final, inclua um bloco JSON válido, sem comentários, com estas chaves exatas:
 {"lado":"","localizacao":"","distancia_mamilo_cm":"","medidas_mm":"","tipo":"","forma":"","orientacao":"","margens":"","ecogenicidade":"","posterior":"","calcificacoes":"","doppler":"","descricao_completa":"","impressao":"","birads_sugerido":"","justificativa_birads":"","conduta":"","limitacoes":""}
 Use strings vazias quando não houver informação. Para BI-RADS, use apenas 0, 1, 2, 3, 4A, 4B, 4C, 5, 6 ou "Indeterminado".`;
- try{navigator.clipboard.writeText(instrucao).then(()=>{status.textContent="Instrução copiada! Agora abra o ChatGPT, anexe manualmente esta mesma foto e cole a instrução na conversa.";}).catch(()=>{document.getElementById("respostaChatGPT").value=instrucao;status.textContent="Não foi possível copiar automaticamente. A instrução foi colocada no campo abaixo para você copiar.";});}
- catch(e){document.getElementById("respostaChatGPT").value=instrucao;status.textContent="Copie a instrução exibida no campo de resposta e use-a no ChatGPT.";}
- window.open("https://chatgpt.com/","_blank","noopener,noreferrer");
+ try{
+  const arquivoParaEnvio=new File([arquivo],arquivo.name||"imagem-ultrassom.jpg",{type:arquivo.type||"image/jpeg",lastModified:arquivo.lastModified||Date.now()});
+  if(navigator.share && navigator.canShare && navigator.canShare({files:[arquivoParaEnvio]})){
+   status.textContent="Preparando o compartilhamento da foto com a instrução do ChatGPT…";
+   await navigator.share({files:[arquivoParaEnvio],title:"Análise de ultrassonografia mamária",text:instrucao});
+   status.textContent="Compartilhamento concluído. Selecione ChatGPT no menu, confira a mensagem com a foto anexada e toque em Enviar.";
+   return;
+  }
+  throw new Error("COMPARTILHAMENTO_DE_ARQUIVO_NAO_SUPORTADO");
+ }catch(e){
+  if(e && e.name==="AbortError"){status.textContent="Compartilhamento cancelado. A foto continua selecionada na calculadora.";return;}
+  try{
+   await navigator.clipboard.writeText(instrucao);
+   status.textContent="Este navegador não permitiu enviar a foto diretamente. A instrução foi copiada; abrindo o ChatGPT. Use a opção de compartilhar a foto pelo iPhone para anexá-la sem procurá-la novamente na galeria.";
+  }catch(_){
+   document.getElementById("respostaChatGPT").value=instrucao;
+   status.textContent="Este navegador não permitiu compartilhar a foto diretamente. A instrução ficou no campo abaixo; tente compartilhar a imagem pelo menu do iPhone.";
+  }
+  window.open("https://chatgpt.com/","_blank","noopener,noreferrer");
+ }
 }
 function importarAnaliseChatGPT(){
  const bruto=document.getElementById("respostaChatGPT").value.trim();
