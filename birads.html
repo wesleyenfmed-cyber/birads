@@ -396,66 +396,46 @@ document.getElementById("fotoAnalise").addEventListener("change",function(event)
 });
 let modeloVisaoLocal=null;
 async function analisarFotoComIA(){
- const input=document.getElementById("fotoAnalise");
- const arquivo=input.files&&input.files[0];
- const status=document.getElementById("statusImagemIA");
- const resultado=document.getElementById("resultadoImagemIA");
- const botao=document.getElementById("btnAnalisarFoto");
- if(!arquivo){status.textContent="Selecione uma fotografia do ultrassom antes de analisar.";return;}
- if(!arquivo.type.startsWith("image/")){status.textContent="O arquivo selecionado não é uma imagem válida.";return;}
- botao.disabled=true;
+ const input=document.getElementById("fotoAnalise"),arquivo=input.files&&input.files[0];
+ const status=document.getElementById("statusImagemIA"),resultado=document.getElementById("resultadoImagemIA"),botao=document.getElementById("btnAnalisarFoto");
+ if(!arquivo){status.textContent="Selecione a foto do ultrassom.";return;}
+ if(!arquivo.type.startsWith("image/")){status.textContent="Selecione um arquivo de imagem válido.";return;}
+ botao.disabled=true;botao.textContent="ANALISANDO...";
+ resultado.textContent="A análise automática será exibida aqui. Não é necessário preencher os campos manualmente.";
  try{
-  status.textContent="Carregando o modelo gratuito no seu navegador. Na primeira utilização, o download pode demorar e consumir bastante memória.";
-  resultado.textContent="A imagem permanece no seu dispositivo. O modelo será baixado do Hugging Face e executado localmente.";
   if(!modeloVisaoLocal){
+   status.textContent="Carregando o modelo gratuito no navegador. Na primeira utilização, aguarde o download.";
    const {pipeline,env}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.0.0");
-   env.allowLocalModels=false;
-   env.useBrowserCache=true;
-   const dispositivo=(navigator.gpu)?"webgpu":"wasm";
-   status.textContent="Preparando o modelo de visão ("+dispositivo+"). Aguarde o primeiro carregamento.";
-   modeloVisaoLocal=await pipeline("image-text-to-text","HuggingFaceTB/SmolVLM-256M-Instruct",{device:dispositivo,dtype:"q4"});
+   env.allowLocalModels=false;env.useBrowserCache=true;
+   modeloVisaoLocal=await pipeline("image-text-to-text","HuggingFaceTB/SmolVLM-256M-Instruct",{device:navigator.gpu?"webgpu":"wasm",dtype:"q4"});
   }
-  status.textContent="Analisando a imagem no próprio navegador. Isso pode levar alguns minutos.";
-  const imagemUrl=URL.createObjectURL(arquivo);
+  status.textContent="Lendo a imagem e os textos visíveis do equipamento...";
+  const url=URL.createObjectURL(arquivo);
   try{
-   const prompt=`Você é um assistente experimental de descrição visual. Analise somente o que está VISIVEL nesta imagem de ultrassonografia mamária. Não faça diagnóstico, não estime risco, não atribua BI-RADS e não invente informações ausentes. Uma imagem estática não permite avaliar o exame dinâmico. Se não conseguir distinguir algo, use "Não determinado". Não infira lado, horário, distância do mamilo, distância da pele nem dimensões físicas a partir da imagem. Responda APENAS com JSON válido, sem markdown, neste formato:
-{"composicao":"Não definida|Predominantemente sólida|Predominantemente cística|Complexa cística e sólida","solido":"Não identificado|Presente|Não foi possível determinar","forma":"Não determinada|Oval|Redonda|Irregular","orientacao":"Não determinada|Paralela|Não paralela","margens":"Não determinadas|Circunscritas|Não circunscritas|Parcialmente circunscritas","ecogenicidade":"Não determinada|Anecoica|Hipoecoica|Isoecoica|Hiperecoica|Heterogênea","doppler":"Não avaliado|Sem vascularização interna detectável|Com vascularização interna|Não foi possível determinar","posterior":"Não determinadas|Sem alteração posterior evidente|Reforço acústico|Sombra acústica|Padrão combinado","parede":"Não avaliadas|Parede fina e regular|Espessamento parietal|Septações internas|Projeção mural|Não foi possível determinar","observacoes":"descrição curta em português do que realmente é visível e limitações"}
-Se for apenas uma imagem com texto ou sem lesão claramente visível, informe isso em observacoes e mantenha os campos como não determinados. Não confunda artefatos, marcadores ou texto com lesões.`;
-   const mensagens=[{role:"user",content:[{type:"image",image:imagemUrl},{type:"text",text:prompt}]}];
-   const saida=await modeloVisaoLocal(mensagens,{max_new_tokens:350,return_full_text:false});
-   let texto="";
-   if(Array.isArray(saida)&&saida[0]){
-    const g=saida[0].generated_text;
-    texto=typeof g==="string"?g:Array.isArray(g)?g.map(x=>x.text||"").join("\\n"):JSON.stringify(g||saida[0]);
-   }else texto=String(saida?.generated_text||saida||"");
-   resultado.textContent=texto;
-   let json=null;
-   try{json=JSON.parse(texto.trim());}catch(e){
-    const trecho=texto.match(/\\{[\\s\\S]*\\}/);
-    if(trecho){try{json=JSON.parse(trecho[0]);}catch(err){}}
-   }
-   if(json&&typeof json==="object"){
-    const mapa={iaComposicao:"composicao",iaSolido:"solido",iaForma:"forma",iaOrientacao:"orientacao",iaMargens:"margens",iaEco:"ecogenicidade",iaDoppler:"doppler",iaPosterior:"posterior",iaParede:"parede"};
-    for(const [id,chave] of Object.entries(mapa)){
-     const campo=document.getElementById(id),valor=String(json[chave]||"").trim();
-     if(valor&&[...campo.options].some(o=>o.value===valor||o.text===valor))campo.value=valor;
-    }
-    if(json.observacoes)document.getElementById("iaObs").value=String(json.observacoes).slice(0,1800);
-    ultimaAvaliacaoImagem=json;
-    sugerirBiradsImagem(json);
-    resultado.textContent="DESCRIÇÃO SUGERIDA PELO MODELO LOCAL\\n\\n"+(json.observacoes||"Sem observações adicionais.")+"\\n\\nDescritores sugeridos foram preenchidos nos campos abaixo. Revise cada um.";
-   }
-   status.textContent="Processamento concluído no dispositivo. Revise os campos e compare com a imagem original; não use a resposta isoladamente para definir BI-RADS.";
-  }finally{URL.revokeObjectURL(imagemUrl);}
- }catch(e){
-  modeloVisaoLocal=null;
-  status.textContent="Não foi possível executar o modelo neste navegador/dispositivo: "+(e&&e.message?e.message:String(e))+". Nenhuma API paga foi chamada.";
- }finally{
-  botao.disabled=false;
-  botao.textContent="ANALISAR IMAGEM NO DISPOSITIVO";
- }
+   const prompt=`Analise esta fotografia de ultrassonografia mamária. Descreva somente o que estiver realmente visível. Leia também as anotações impressas na tela (mama/lado, posição do relógio, distância do mamilo e medidas), mas só preencha se estiverem legíveis. Não invente medidas, localização, Doppler ou achados. Se não for possível avaliar, escreva "Não avaliável". Gere uma sugestão de BI-RADS apenas se os descritores visíveis forem suficientes; caso contrário use "Indeterminado". Responda em português, somente JSON válido:
+{"lado":"","localizacao":"","distancia_mamilo_cm":"","medidas_cm":"","composicao":"","solido":"","forma":"","orientacao":"","margens":"","ecogenicidade":"","doppler":"","posterior":"","calcificacoes":"","achados_adicionais":"","descricao_completa":"","impressao":"","birads_sugerido":"","justificativa_birads":"","limitacoes":""}
+Não trate a ausência de Doppler na fotografia como ausência de vascularização. Não confunda marcadores, textos ou artefatos com lesões. Não conclua benignidade apenas pela ausência de sinais suspeitos.`;
+   const out=await modeloVisaoLocal([{role:"user",content:[{type:"image",image:url},{type:"text",text:prompt}]}],{max_new_tokens:500,return_full_text:false});
+   let raw=Array.isArray(out)?out[0]?.generated_text:out?.generated_text||out;
+   let texto=typeof raw==="string"?raw:Array.isArray(raw)?raw.map(x=>x.text||"").join("\\n"):JSON.stringify(raw);
+   let dados=null;
+   const limpo=texto.replace(/^[\\s\\S]*?(?=\\{)/,"").replace(/\\}[^}]*$/,"}");
+   try{dados=JSON.parse(limpo);}catch(e){const m=texto.match(/\\{[\\s\\S]*\\}/);if(m){try{dados=JSON.parse(m[0]);}catch(err){}}}
+   if(!dados)throw new Error("O modelo não retornou uma descrição estruturada. Tente uma foto mais nítida, aproximada e sem reflexos.");
+   ultimaAvaliacaoImagem=dados;
+   const set=(id,val)=>{const el=document.getElementById(id);if(!el||!val)return;const v=String(val).trim();const op=[...el.options].find(o=>o.text.toLowerCase()===v.toLowerCase()||o.value.toLowerCase()===v.toLowerCase());if(op)el.value=op.value;};
+   set("iaComposicao",dados.composicao);set("iaSolido",dados.solido);set("iaForma",dados.forma);set("iaOrientacao",dados.orientacao);set("iaMargens",dados.margens);set("iaEco",dados.ecogenicidade);set("iaDoppler",dados.doppler);set("iaPosterior",dados.posterior);set("iaParede",dados.parede);
+   if(dados.localizacao||dados.lado)document.getElementById("iaLocal").value=[dados.lado,dados.localizacao].filter(Boolean).join(", ");
+   if(dados.distancia_mamilo_cm&&/^\\d+(?:[.,]\\d+)?$/.test(String(dados.distancia_mamilo_cm)))document.getElementById("iaDistancia").value=String(dados.distancia_mamilo_cm).replace(",",".");
+   if(dados.descricao_completa)document.getElementById("iaObs").value=dados.descricao_completa;
+   sugerirBiradsImagem({forma:dados.forma,orientacao:dados.orientacao,margens:dados.margens,ecogenicidade:dados.ecogenicidade,composicao:dados.composicao,solido:dados.solido,posterior:dados.posterior,parede:dados.parede,observacoes:dados.achados_adicionais});
+   const linhas=["AVALIAÇÃO AUTOMÁTICA DA IMAGEM — RASCUNHO",dados.descricao_completa||"Descrição não determinada pelo modelo.",dados.impressao?"Impressão: "+dados.impressao:"",dados.birads_sugerido?"BI-RADS sugerido pelo modelo: "+dados.birads_sugerido:"BI-RADS: não determinado automaticamente.",dados.justificativa_birads?"Justificativa: "+dados.justificativa_birads:"",dados.limitacoes?"Limitações: "+dados.limitacoes:"", "Revise os descritores e a classificação com a imagem original e o exame completo."].filter(Boolean);
+   resultado.textContent=linhas.join("\\n\\n");
+   status.textContent="Análise concluída. A descrição foi gerada automaticamente; não é necessário preencher os campos manualmente.";
+  }finally{URL.revokeObjectURL(url);}
+ }catch(e){modeloVisaoLocal=null;status.textContent="Não foi possível concluir a análise: "+(e?.message||String(e))+". Nenhuma API paga foi utilizada.";}
+ finally{botao.disabled=false;botao.textContent="ANALISAR IMAGEM NO DISPOSITIVO";}
 }
-
 
 let ultimaAvaliacaoImagem=null;
 function sugerirBiradsImagem(d){
