@@ -415,12 +415,15 @@ async function analisarFotoComIA(){
    const prompt=`Analise esta fotografia de ultrassonografia mamária. Descreva somente o que estiver realmente visível. Leia também as anotações impressas na tela (mama/lado, posição do relógio, distância do mamilo e medidas), mas só preencha se estiverem legíveis. Não invente medidas, localização, Doppler ou achados. Se não for possível avaliar, escreva "Não avaliável". Gere uma sugestão de BI-RADS apenas se os descritores visíveis forem suficientes; caso contrário use "Indeterminado". Responda em português, somente JSON válido:
 {"lado":"","localizacao":"","distancia_mamilo_cm":"","medidas_cm":"","composicao":"","solido":"","forma":"","orientacao":"","margens":"","ecogenicidade":"","doppler":"","posterior":"","calcificacoes":"","achados_adicionais":"","descricao_completa":"","impressao":"","birads_sugerido":"","justificativa_birads":"","limitacoes":""}
 Não trate a ausência de Doppler na fotografia como ausência de vascularização. Não confunda marcadores, textos ou artefatos com lesões. Não conclua benignidade apenas pela ausência de sinais suspeitos.`;
-   const out=await modeloVisaoLocal([{role:"user",content:[{type:"image",image:url},{type:"text",text:prompt}]}],{max_new_tokens:500,return_full_text:false});
+   const imagemData=await new Promise((resolve,reject)=>{const leitor=new FileReader();leitor.onload=()=>resolve(leitor.result);leitor.onerror=()=>reject(new Error("Não foi possível ler o arquivo de imagem."));leitor.readAsDataURL(arquivo);});
+   const mensagens=[{role:"user",content:[{type:"image",image:imagemData},{type:"text",text:prompt}]}];
+   const out=await modeloVisaoLocal({text:mensagens},{max_new_tokens:500,return_full_text:false});
    let raw=Array.isArray(out)?out[0]?.generated_text:out?.generated_text||out;
-   let texto=typeof raw==="string"?raw:Array.isArray(raw)?raw.map(x=>x.text||"").join("\\n"):JSON.stringify(raw);
+   let texto=typeof raw==="string"?raw:Array.isArray(raw)?raw.map(x=>x.text||x.content?.map?.(p=>p.text||"").join("")||"").join("\\n"):typeof raw==="object"?JSON.stringify(raw):String(raw);
    let dados=null;
    const limpo=texto.replace(/^[\\s\\S]*?(?=\\{)/,"").replace(/\\}[^}]*$/,"}");
    try{dados=JSON.parse(limpo);}catch(e){const m=texto.match(/\\{[\\s\\S]*\\}/);if(m){try{dados=JSON.parse(m[0]);}catch(err){}}}
+   if(!dados && texto.trim())dados={descricao_completa:texto.trim(),impressao:"Descrição textual gerada; os campos estruturados não puderam ser extraídos.",birads_sugerido:"Não determinado",justificativa_birads:"Resposta do modelo não veio no formato estruturado.",limitacoes:"Revise manualmente os descritores."};
    if(!dados)throw new Error("O modelo não retornou uma descrição estruturada. Tente uma foto mais nítida, aproximada e sem reflexos.");
    ultimaAvaliacaoImagem=dados;
    const set=(id,val)=>{const el=document.getElementById(id);if(!el||!val)return;const v=String(val).trim();const op=[...el.options].find(o=>o.text.toLowerCase()===v.toLowerCase()||o.value.toLowerCase()===v.toLowerCase());if(op)el.value=op.value;};
