@@ -298,8 +298,11 @@ ULTRASSONOGRAFIA MAMÁRIA E AXILAR
 <select id="iaParede"><option>Não avaliadas</option><option>Parede fina e regular</option><option>Espessamento parietal</option><option>Septações internas</option><option>Projeção mural</option><option>Não foi possível determinar</option></select>
 <label>Observações adicionais</label>
 <textarea id="iaObs" style="min-height:65px" placeholder="Descreva outros aspectos observados..."></textarea>
-<button type="button" class="secondary" onclick="gerarAvaliacaoImagem()">GERAR AVALIAÇÃO AUXILIAR</button>
-<div id="resultadoImagemIA" class="item" aria-live="polite">A avaliação organizada aparecerá aqui.</div>
+<button type="button" class="secondary" id="btnAnalisarFoto" onclick="analisarFotoComIA()">ANALISAR IMAGEM COM IA</button>
+<p><small>A análise será gerada a partir da fotografia anexada. Não envie imagens com identificação do paciente. Recurso auxiliar, sujeito a limites do serviço e revisão médica.</small></p>
+<div id="statusImagemIA" class="item" aria-live="polite">Anexe uma imagem e clique em ANALISAR IMAGEM COM IA.</div>
+<div id="resultadoImagemIA" class="item" aria-live="polite">A descrição produzida pela IA aparecerá aqui.</div>
+<button type="button" class="secondary" onclick="gerarAvaliacaoImagem()">ORGANIZAR DESCRITORES MANUAIS</button>
 <button type="button" class="green" onclick="copiarAvaliacaoImagem()">COPIAR AVALIAÇÃO</button>
 </div>
 
@@ -387,6 +390,57 @@ document.getElementById("fotoAnalise").addEventListener("change",function(event)
  img.style.cssText="display:block;max-width:100%;max-height:320px;margin:auto;border-radius:8px";
  area.appendChild(img);
 });
+async function analisarFotoComIA(){
+ const input=document.getElementById("fotoAnalise");
+ const arquivo=input.files&&input.files[0];
+ const status=document.getElementById("statusImagemIA");
+ const resultado=document.getElementById("resultadoImagemIA");
+ const botao=document.getElementById("btnAnalisarFoto");
+ if(!arquivo){status.textContent="Selecione uma fotografia do ultrassom antes de analisar.";return;}
+ if(!arquivo.type.startsWith("image/")){status.textContent="O arquivo selecionado não é uma imagem válida.";return;}
+ botao.disabled=true;botao.textContent="ANALISANDO...";status.textContent="Preparando a imagem e enviando para análise. Aguarde.";
+ resultado.textContent="";
+ try{
+  const imagem=await prepararImagemParaIA(arquivo);
+  const resposta=await fetch("/api/analisar-imagem",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({mimeType:imagem.mimeType,imageBase64:imagem.base64,
+    contexto:{
+     localizacao:document.getElementById("iaLocal").value,
+     distanciaMamilo:document.getElementById("iaDistancia").value,
+     medidas:[document.getElementById("iaMed1").value,document.getElementById("iaMed2").value,document.getElementById("iaMed3").value],
+     observacoes:document.getElementById("iaObs").value
+    }
+   })
+  });
+  const dados=await resposta.json().catch(()=>({}));
+  if(!resposta.ok)throw new Error(dados.error||"Não foi possível concluir a análise.");
+  resultado.textContent=dados.analysis||"A IA não retornou uma descrição.";
+  status.textContent="Análise concluída. Revise todos os achados com a imagem original e o exame dinâmico.";
+ }catch(e){
+  status.textContent="Não foi possível analisar: "+e.message;
+ }finally{
+  botao.disabled=false;botao.textContent="ANALISAR IMAGEM COM IA";
+ }
+}
+function prepararImagemParaIA(arquivo){
+ return new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(arquivo),img=new Image();
+  img.onload=()=>{
+   try{
+    const max=1600,escala=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.round(img.naturalWidth*escala);canvas.height=Math.round(img.naturalHeight*escala);
+    const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    const data=canvas.toDataURL("image/jpeg",0.84).split(",")[1];
+    URL.revokeObjectURL(url);resolve({mimeType:"image/jpeg",base64:data});
+   }catch(e){URL.revokeObjectURL(url);reject(e);}
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Não foi possível abrir a imagem."));};
+  img.src=url;
+ });
+}
+
 function gerarAvaliacaoImagem(){
  const ids=["iaLocal","iaDistancia","iaMed1","iaMed2","iaMed3","iaComposicao","iaSolido","iaForma","iaOrientacao","iaMargens","iaEco","iaDoppler","iaPosterior","iaParede","iaObs"];
  const v=id=>document.getElementById(id).value.trim();
