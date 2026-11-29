@@ -372,25 +372,14 @@ Ao final, inclua um bloco JSON válido, sem comentários, com estas chaves exata
 {"lado":"","localizacao":"","distancia_mamilo_cm":"","medidas_mm":"","tipo":"","forma":"","orientacao":"","margens":"","ecogenicidade":"","posterior":"","calcificacoes":"","doppler":"","descricao_completa":"","impressao":"","birads_sugerido":"","justificativa_birads":"","conduta":"","limitacoes":""}
 Use strings vazias quando não houver informação. Para BI-RADS, use apenas 0, 1, 2, 3, 4A, 4B, 4C, 5, 6 ou "Indeterminado".`;
  try{
-  const arquivoParaEnvio=new File([arquivo],arquivo.name||"imagem-ultrassom.jpg",{type:arquivo.type||"image/jpeg",lastModified:arquivo.lastModified||Date.now()});
-  if(navigator.share && navigator.canShare && navigator.canShare({files:[arquivoParaEnvio]})){
-   status.textContent="Preparando o compartilhamento da foto com a instrução do ChatGPT…";
-   await navigator.share({files:[arquivoParaEnvio],title:"Análise de ultrassonografia mamária",text:instrucao});
-   status.textContent="Compartilhamento concluído. Selecione ChatGPT no menu, confira a mensagem com a foto anexada e toque em Enviar.";
-   return;
-  }
-  throw new Error("COMPARTILHAMENTO_DE_ARQUIVO_NAO_SUPORTADO");
+  await navigator.clipboard.writeText(instrucao);
+  status.textContent="Instrução de análise copiada. Abrindo ChatGPT diretamente. Anexe a foto no ChatGPT e cole a instrução.";
  }catch(e){
-  if(e && e.name==="AbortError"){status.textContent="Compartilhamento cancelado. A foto continua selecionada na calculadora.";return;}
-  try{
-   await navigator.clipboard.writeText(instrucao);
-   status.textContent="Este navegador não permitiu enviar a foto diretamente. A instrução foi copiada; abrindo o ChatGPT. Use a opção de compartilhar a foto pelo iPhone para anexá-la sem procurá-la novamente na galeria.";
-  }catch(_){
-   document.getElementById("respostaChatGPT").value=instrucao;
-   status.textContent="Este navegador não permitiu compartilhar a foto diretamente. A instrução ficou no campo abaixo; tente compartilhar a imagem pelo menu do iPhone.";
-  }
-  window.open("https://chatgpt.com/","_blank","noopener,noreferrer");
+  document.getElementById("respostaChatGPT").value=instrucao;
+  status.textContent="Abrindo ChatGPT diretamente. Se necessário, copie a instrução do campo abaixo.";
  }
+ window.location.href="https://chatgpt.com/";
+
 }
 let indiceLesaoIA=null;
 function importarAnaliseChatGPT(){
