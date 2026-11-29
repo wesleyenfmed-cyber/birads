@@ -417,7 +417,7 @@ async function analisarFotoComIA(){
 Não trate a ausência de Doppler na fotografia como ausência de vascularização. Não confunda marcadores, textos ou artefatos com lesões. Não conclua benignidade apenas pela ausência de sinais suspeitos.`;
    const imagemData=await new Promise((resolve,reject)=>{const leitor=new FileReader();leitor.onload=()=>resolve(leitor.result);leitor.onerror=()=>reject(new Error("Não foi possível ler o arquivo de imagem."));leitor.readAsDataURL(arquivo);});
    const mensagens=[{role:"user",content:[{type:"image",image:imagemData},{type:"text",text:prompt}]}];
-   const out=await modeloVisaoLocal({text:mensagens},{max_new_tokens:500,return_full_text:false});
+   const out=await modeloVisaoLocal(mensagens,{max_new_tokens:500,return_full_text:false});
    let raw=Array.isArray(out)?out[0]?.generated_text:out?.generated_text||out;
    let texto=typeof raw==="string"?raw:Array.isArray(raw)?raw.map(x=>x.text||x.content?.map?.(p=>p.text||"").join("")||"").join("\\n"):typeof raw==="object"?JSON.stringify(raw):String(raw);
    let dados=null;
