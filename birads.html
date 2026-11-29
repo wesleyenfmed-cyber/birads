@@ -263,6 +263,46 @@ ULTRASSONOGRAFIA MAMÁRIA E AXILAR
 <div id="galeriaFotos" class="fotos"></div>
 </div>
 
+<div class="card no-print" id="analiseImagemIA">
+<h2>Análise complementar de imagem</h2>
+<p><small>Área experimental independente. Anexe uma imagem e registre os descritores para organizar uma avaliação auxiliar. Não altera a classificação nem o laudo automático existente.</small></p>
+<label>Foto da lesão para avaliação</label>
+<input type="file" id="fotoAnalise" accept="image/*">
+<div id="previewAnalise" style="margin-top:10px"></div>
+<div class="grid">
+<div><label>Localização</label><input id="iaLocal" placeholder="Ex.: mama direita, 2h"></div>
+<div><label>Distância do mamilo (cm)</label><input id="iaDistancia" type="number" step=".1" placeholder="Ex.: 3"></div>
+</div>
+<div class="grid3">
+<div><label>Medida 1 (cm)</label><input id="iaMed1" type="number" step=".1"></div>
+<div><label>Medida 2 (cm)</label><input id="iaMed2" type="number" step=".1"></div>
+<div><label>Medida 3 (cm)</label><input id="iaMed3" type="number" step=".1"></div>
+</div>
+<label>Composição</label>
+<select id="iaComposicao"><option>Não definida</option><option>Predominantemente sólida</option><option>Predominantemente cística</option><option>Complexa cística e sólida</option></select>
+<label>Componente sólido</label>
+<select id="iaSolido"><option>Não identificado</option><option>Presente</option><option>Não foi possível determinar</option></select>
+<label>Forma</label>
+<select id="iaForma"><option>Não determinada</option><option>Oval</option><option>Redonda</option><option>Irregular</option></select>
+<label>Orientação</label>
+<select id="iaOrientacao"><option>Não determinada</option><option>Paralela</option><option>Não paralela</option></select>
+<label>Margens</label>
+<select id="iaMargens"><option>Não determinadas</option><option>Circunscritas</option><option>Não circunscritas</option><option>Parcialmente circunscritas</option></select>
+<label>Ecogenicidade</label>
+<select id="iaEco"><option>Não determinada</option><option>Anecoica</option><option>Hipoecoica</option><option>Isoecoica</option><option>Hiperecoica</option><option>Heterogênea</option></select>
+<label>Doppler do componente sólido</label>
+<select id="iaDoppler"><option>Não avaliado</option><option>Sem vascularização interna detectável</option><option>Com vascularização interna</option><option>Não foi possível determinar</option></select>
+<label>Características posteriores</label>
+<select id="iaPosterior"><option>Não determinadas</option><option>Sem alteração posterior evidente</option><option>Reforço acústico</option><option>Sombra acústica</option><option>Padrão combinado</option></select>
+<label>Parede / septações / projeção mural</label>
+<select id="iaParede"><option>Não avaliadas</option><option>Parede fina e regular</option><option>Espessamento parietal</option><option>Septações internas</option><option>Projeção mural</option><option>Não foi possível determinar</option></select>
+<label>Observações adicionais</label>
+<textarea id="iaObs" style="min-height:65px" placeholder="Descreva outros aspectos observados..."></textarea>
+<button type="button" class="secondary" onclick="gerarAvaliacaoImagem()">GERAR AVALIAÇÃO AUXILIAR</button>
+<div id="resultadoImagemIA" class="item" aria-live="polite">A avaliação organizada aparecerá aqui.</div>
+<button type="button" class="green" onclick="copiarAvaliacaoImagem()">COPIAR AVALIAÇÃO</button>
+</div>
+
 <div class="card no-print">
 <h2>4. Avaliação axilar</h2>
 <label>Axila direita</label>
@@ -333,6 +373,49 @@ Ferramenta auxiliar. Conferir os descritores, a categoria BI-RADS e a conduta co
 
 <script>
 let lesoes=[];
+
+let fotoAnaliseUrl=null;
+document.getElementById("fotoAnalise").addEventListener("change",function(event){
+ const arquivo=event.target.files&&event.target.files[0];
+ const area=document.getElementById("previewAnalise");
+ if(fotoAnaliseUrl){URL.revokeObjectURL(fotoAnaliseUrl);fotoAnaliseUrl=null;}
+ area.innerHTML="";
+ if(!arquivo||!arquivo.type.startsWith("image/"))return;
+ fotoAnaliseUrl=URL.createObjectURL(arquivo);
+ const img=document.createElement("img");
+ img.src=fotoAnaliseUrl;img.alt="Imagem selecionada para avaliação";
+ img.style.cssText="display:block;max-width:100%;max-height:320px;margin:auto;border-radius:8px";
+ area.appendChild(img);
+});
+function gerarAvaliacaoImagem(){
+ const ids=["iaLocal","iaDistancia","iaMed1","iaMed2","iaMed3","iaComposicao","iaSolido","iaForma","iaOrientacao","iaMargens","iaEco","iaDoppler","iaPosterior","iaParede","iaObs"];
+ const v=id=>document.getElementById(id).value.trim();
+ const medidas=[v("iaMed1"),v("iaMed2"),v("iaMed3")].filter(Boolean);
+ const linhas=[];
+ linhas.push("AVALIAÇÃO COMPLEMENTAR DE IMAGEM — RASCUNHO");
+ if(v("iaLocal"))linhas.push("Localização: "+v("iaLocal")+".");
+ if(v("iaDistancia"))linhas.push("Distância do mamilo: "+v("iaDistancia")+" cm.");
+ if(medidas.length)linhas.push("Dimensões informadas: "+medidas.join(" x ")+" cm.");
+ linhas.push("Composição: "+v("iaComposicao")+".");
+ linhas.push("Componente sólido: "+v("iaSolido")+".");
+ linhas.push("Forma: "+v("iaForma")+". Orientação: "+v("iaOrientacao")+". Margens: "+v("iaMargens")+".");
+ linhas.push("Ecogenicidade: "+v("iaEco")+".");
+ linhas.push("Doppler: "+v("iaDoppler")+".");
+ linhas.push("Características posteriores: "+v("iaPosterior")+".");
+ linhas.push("Parede/septações/projeção mural: "+v("iaParede")+".");
+ if(v("iaObs"))linhas.push("Observações: "+v("iaObs"));
+ if(v("iaComposicao")==="Complexa cística e sólida"||v("iaSolido")==="Presente"){
+  linhas.push("PONTO DE ATENÇÃO: confirmar em tempo real a natureza do componente sólido, sua relação com a parede/cavidade e a vascularização. Se confirmada massa complexa cística e sólida, requer avaliação médica cuidadosa e consideração de investigação histológica conforme o contexto.");
+ }
+ linhas.push("Limitação: esta ferramenta apenas organiza os dados informados. Não interpreta automaticamente a imagem, não atribui categoria BI-RADS e não substitui a avaliação do médico.");
+ document.getElementById("resultadoImagemIA").textContent=linhas.join("\\n");
+}
+function copiarAvaliacaoImagem(){
+ const texto=document.getElementById("resultadoImagemIA").textContent;
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(texto).then(()=>alert("Avaliação copiada.")).catch(()=>alert("Não foi possível copiar automaticamente. Selecione o texto para copiar."));
+ }else{alert("Selecione o texto da avaliação para copiar.");}
+}
 
 function atualizarTipo(){
 let t=document.getElementById("tipo").value;
