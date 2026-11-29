@@ -299,6 +299,8 @@ ULTRASSONOGRAFIA MAMÁRIA E AXILAR
 <label>Observações adicionais</label>
 <textarea id="iaObs" style="min-height:65px" placeholder="Descreva outros aspectos observados..."></textarea>
 <button type="button" class="secondary" id="btnAnalisarFoto" onclick="analisarFotoComIA()">ANALISAR IMAGEM COM IA</button>
+<button type="button" class="secondary" id="btnAbrirChatGPT" onclick="window.open('https://chatgpt.com/','_blank','noopener,noreferrer')">ABRIR CHATGPT PARA ANALISAR FOTO</button>
+<p><small>Para usar o ChatGPT sem configurar API: abra o ChatGPT, anexe manualmente a mesma imagem do ultrassom e envie para análise. A foto não é transferida automaticamente desta calculadora.</small></p>
 <p><small>A análise será gerada a partir da fotografia anexada. Não envie imagens com identificação do paciente. Recurso auxiliar, sujeito a limites do serviço e revisão médica.</small></p>
 <div id="statusImagemIA" class="item" aria-live="polite">Anexe uma imagem e clique em ANALISAR IMAGEM COM IA.</div>
 <div id="resultadoImagemIA" class="item" aria-live="polite">A descrição produzida pela IA aparecerá aqui.</div>
