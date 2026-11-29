@@ -265,7 +265,7 @@ ULTRASSONOGRAFIA MAMÁRIA E AXILAR
 
 <div class="card no-print" id="analiseImagemIA">
 <h2>Análise complementar de imagem</h2>
-<p><small>Área experimental independente. Anexe uma imagem e registre os descritores para organizar uma avaliação auxiliar. Não altera a classificação nem o laudo automático existente.</small></p>
+<p><small>Modelo gratuito executado localmente no navegador. Na primeira vez, baixa o modelo e pode exigir memória e conexão com a internet. A imagem selecionada não é enviada a uma API de IA.</small></p>
 <label>Foto da lesão para avaliação</label>
 <input type="file" id="fotoAnalise" accept="image/*">
 <div id="previewAnalise" style="margin-top:10px"></div>
@@ -298,11 +298,11 @@ ULTRASSONOGRAFIA MAMÁRIA E AXILAR
 <select id="iaParede"><option>Não avaliadas</option><option>Parede fina e regular</option><option>Espessamento parietal</option><option>Septações internas</option><option>Projeção mural</option><option>Não foi possível determinar</option></select>
 <label>Observações adicionais</label>
 <textarea id="iaObs" style="min-height:65px" placeholder="Descreva outros aspectos observados..."></textarea>
-<button type="button" class="secondary" id="btnAnalisarFoto" onclick="analisarFotoComIA()">ANALISAR IMAGEM COM IA</button>
+<button type="button" class="secondary" id="btnAnalisarFoto" onclick="analisarFotoComIA()">ANALISAR IMAGEM NO DISPOSITIVO</button>
 <button type="button" class="secondary" id="btnAbrirChatGPT" onclick="window.open('https://chatgpt.com/','_blank','noopener,noreferrer')">ABRIR CHATGPT PARA ANALISAR FOTO</button>
 <p><small>Para usar o ChatGPT sem configurar API: abra o ChatGPT, anexe manualmente a mesma imagem do ultrassom e envie para análise. A foto não é transferida automaticamente desta calculadora.</small></p>
-<p><small>A análise será gerada a partir da fotografia anexada. Não envie imagens com identificação do paciente. Recurso auxiliar, sujeito a limites do serviço e revisão médica.</small></p>
-<div id="statusImagemIA" class="item" aria-live="polite">Anexe uma imagem e clique em ANALISAR IMAGEM COM IA.</div>
+<p><small>Modelo experimental geral, não treinado nem validado para ultrassonografia mamária. Não envia a foto para uma API paga, mas baixa os arquivos do modelo. Não envie imagens identificáveis. Confira todos os descritores; não use para decisão clínica isolada.</small></p>
+<div id="statusImagemIA" class="item" aria-live="polite">Anexe uma imagem e clique em ANALISAR IMAGEM NO DISPOSITIVO.</div>
 <div id="resultadoImagemIA" class="item" aria-live="polite">A descrição produzida pela IA aparecerá aqui.</div>
 <button type="button" class="secondary" onclick="gerarAvaliacaoImagem()">ORGANIZAR DESCRITORES MANUAIS</button>
 <button type="button" class="green" onclick="copiarAvaliacaoImagem()">COPIAR AVALIAÇÃO</button>
@@ -392,6 +392,7 @@ document.getElementById("fotoAnalise").addEventListener("change",function(event)
  img.style.cssText="display:block;max-width:100%;max-height:320px;margin:auto;border-radius:8px";
  area.appendChild(img);
 });
+let modeloVisaoLocal=null;
 async function analisarFotoComIA(){
  const input=document.getElementById("fotoAnalise");
  const arquivo=input.files&&input.files[0];
@@ -400,47 +401,55 @@ async function analisarFotoComIA(){
  const botao=document.getElementById("btnAnalisarFoto");
  if(!arquivo){status.textContent="Selecione uma fotografia do ultrassom antes de analisar.";return;}
  if(!arquivo.type.startsWith("image/")){status.textContent="O arquivo selecionado não é uma imagem válida.";return;}
- botao.disabled=true;botao.textContent="ANALISANDO...";status.textContent="Preparando a imagem e enviando para análise. Aguarde.";
- resultado.textContent="";
+ botao.disabled=true;
  try{
-  const imagem=await prepararImagemParaIA(arquivo);
-  const resposta=await fetch("/api/analisar-imagem",{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({mimeType:imagem.mimeType,imageBase64:imagem.base64,
-    contexto:{
-     localizacao:document.getElementById("iaLocal").value,
-     distanciaMamilo:document.getElementById("iaDistancia").value,
-     medidas:[document.getElementById("iaMed1").value,document.getElementById("iaMed2").value,document.getElementById("iaMed3").value],
-     observacoes:document.getElementById("iaObs").value
+  status.textContent="Carregando o modelo gratuito no seu navegador. Na primeira utilização, o download pode demorar e consumir bastante memória.";
+  resultado.textContent="A imagem permanece no seu dispositivo. O modelo será baixado do Hugging Face e executado localmente.";
+  if(!modeloVisaoLocal){
+   const {pipeline,env}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.0.0");
+   env.allowLocalModels=false;
+   env.useBrowserCache=true;
+   const dispositivo=(navigator.gpu)?"webgpu":"wasm";
+   status.textContent="Preparando o modelo de visão ("+dispositivo+"). Aguarde o primeiro carregamento.";
+   modeloVisaoLocal=await pipeline("image-text-to-text","HuggingFaceTB/SmolVLM-256M-Instruct",{device:dispositivo,dtype:"q4"});
+  }
+  status.textContent="Analisando a imagem no próprio navegador. Isso pode levar alguns minutos.";
+  const imagemUrl=URL.createObjectURL(arquivo);
+  try{
+   const prompt=`Você é um assistente experimental de descrição visual. Analise somente o que está VISIVEL nesta imagem de ultrassonografia mamária. Não faça diagnóstico, não estime risco, não atribua BI-RADS e não invente informações ausentes. Uma imagem estática não permite avaliar o exame dinâmico. Se não conseguir distinguir algo, use "Não determinado". Não infira lado, horário, distância do mamilo, distância da pele nem dimensões físicas a partir da imagem. Responda APENAS com JSON válido, sem markdown, neste formato:
+{"composicao":"Não definida|Predominantemente sólida|Predominantemente cística|Complexa cística e sólida","solido":"Não identificado|Presente|Não foi possível determinar","forma":"Não determinada|Oval|Redonda|Irregular","orientacao":"Não determinada|Paralela|Não paralela","margens":"Não determinadas|Circunscritas|Não circunscritas|Parcialmente circunscritas","ecogenicidade":"Não determinada|Anecoica|Hipoecoica|Isoecoica|Hiperecoica|Heterogênea","doppler":"Não avaliado|Sem vascularização interna detectável|Com vascularização interna|Não foi possível determinar","posterior":"Não determinadas|Sem alteração posterior evidente|Reforço acústico|Sombra acústica|Padrão combinado","parede":"Não avaliadas|Parede fina e regular|Espessamento parietal|Septações internas|Projeção mural|Não foi possível determinar","observacoes":"descrição curta em português do que realmente é visível e limitações"}
+Se for apenas uma imagem com texto ou sem lesão claramente visível, informe isso em observacoes e mantenha os campos como não determinados. Não confunda artefatos, marcadores ou texto com lesões.`;
+   const mensagens=[{role:"user",content:[{type:"image",image:imagemUrl},{type:"text",text:prompt}]}];
+   const saida=await modeloVisaoLocal(mensagens,{max_new_tokens:350,return_full_text:false});
+   let texto="";
+   if(Array.isArray(saida)&&saida[0]){
+    const g=saida[0].generated_text;
+    texto=typeof g==="string"?g:Array.isArray(g)?g.map(x=>x.text||"").join("\\n"):JSON.stringify(g||saida[0]);
+   }else texto=String(saida?.generated_text||saida||"");
+   resultado.textContent=texto;
+   let json=null;
+   try{json=JSON.parse(texto.trim());}catch(e){
+    const trecho=texto.match(/\\{[\\s\\S]*\\}/);
+    if(trecho){try{json=JSON.parse(trecho[0]);}catch(err){}}
+   }
+   if(json&&typeof json==="object"){
+    const mapa={iaComposicao:"composicao",iaSolido:"solido",iaForma:"forma",iaOrientacao:"orientacao",iaMargens:"margens",iaEco:"ecogenicidade",iaDoppler:"doppler",iaPosterior:"posterior",iaParede:"parede"};
+    for(const [id,chave] of Object.entries(mapa)){
+     const campo=document.getElementById(id),valor=String(json[chave]||"").trim();
+     if(valor&&[...campo.options].some(o=>o.value===valor||o.text===valor))campo.value=valor;
     }
-   })
-  });
-  const dados=await resposta.json().catch(()=>({}));
-  if(!resposta.ok)throw new Error(dados.error||"Não foi possível concluir a análise.");
-  resultado.textContent=dados.analysis||"A IA não retornou uma descrição.";
-  status.textContent="Análise concluída. Revise todos os achados com a imagem original e o exame dinâmico."
+    if(json.observacoes)document.getElementById("iaObs").value=String(json.observacoes).slice(0,1800);
+    resultado.textContent="DESCRIÇÃO SUGERIDA PELO MODELO LOCAL\\n\\n"+(json.observacoes||"Sem observações adicionais.")+"\\n\\nDescritores sugeridos foram preenchidos nos campos abaixo. Revise cada um.";
+   }
+   status.textContent="Processamento concluído no dispositivo. Revise os campos e compare com a imagem original; não use a resposta isoladamente para definir BI-RADS.";
+  }finally{URL.revokeObjectURL(imagemUrl);}
  }catch(e){
-  status.textContent="Não foi possível analisar: "+e.message;
+  modeloVisaoLocal=null;
+  status.textContent="Não foi possível executar o modelo neste navegador/dispositivo: "+(e&&e.message?e.message:String(e))+". Nenhuma API paga foi chamada.";
  }finally{
-  botao.disabled=false;botao.textContent="ANALISAR IMAGEM COM IA";
+  botao.disabled=false;
+  botao.textContent="ANALISAR IMAGEM NO DISPOSITIVO";
  }
-}
-function prepararImagemParaIA(arquivo){
- return new Promise((resolve,reject)=>{
-  const url=URL.createObjectURL(arquivo),img=new Image();
-  img.onload=()=>{
-   try{
-    const max=1600,escala=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
-    const canvas=document.createElement("canvas");
-    canvas.width=Math.round(img.naturalWidth*escala);canvas.height=Math.round(img.naturalHeight*escala);
-    const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0,canvas.width,canvas.height);
-    const data=canvas.toDataURL("image/jpeg",0.84).split(",")[1];
-    URL.revokeObjectURL(url);resolve({mimeType:"image/jpeg",base64:data});
-   }catch(e){URL.revokeObjectURL(url);reject(e);}
-  };
-  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Não foi possível abrir a imagem."));};
-  img.src=url;
- });
 }
 
 function gerarAvaliacaoImagem(){
