@@ -265,7 +265,10 @@ ULTRASSONOGRAFIA MAMÁRIA E AXILAR
 
 <div class="card no-print" id="analiseImagemIA">
 <h2>Análise da imagem com ChatGPT gratuito</h2>
-<p><small>Fluxo gratuito, sem API e sem Gemini. Primeiro, adicione a foto em Registro fotográfico acima. A análise reutilizará a última foto registrada, sem selecionar novamente. Ao preparar, escolha ChatGPT no menu de compartilhamento e envie a mensagem.</small></p>
+<p><small>Fluxo gratuito, sem API e sem Gemini. Selecione a foto abaixo ou reutilize automaticamente a última foto de Registro fotográfico. Ao preparar, escolha ChatGPT no menu de compartilhamento e envie a mensagem.</small></p>
+<label>Foto para análise</label>
+<input type="file" id="fotoAnalise" accept="image/*">
+<div id="previewAnalise" style="margin-top:10px"></div>
 <button type="button" class="secondary" id="btnPrepararChatGPT" onclick="prepararAnaliseChatGPT()">PREPARAR ANÁLISE NO CHATGPT GRATUITO</button>
 <p><small>A foto e a instrução serão compartilhadas juntas pelo menu do iPhone. Depois de enviar no ChatGPT, copie a resposta completa e cole no campo abaixo.</small></p>
 <label>Resposta da análise do ChatGPT</label>
@@ -349,10 +352,20 @@ Ferramenta auxiliar. Conferir os descritores, a categoria BI-RADS e a conduta co
 let lesoes=[];
 
 let fotoAnaliseUrl=null;
+document.getElementById("fotoAnalise").addEventListener("change",function(event){
+ const arquivo=event.target.files&&event.target.files[0];
+ const area=document.getElementById("previewAnalise");
+ area.innerHTML="";
+ if(!arquivo||!arquivo.type.startsWith("image/"))return;
+ const img=document.createElement("img");
+ img.src=URL.createObjectURL(arquivo);img.alt="Foto selecionada para análise";
+ img.style.cssText="display:block;max-width:100%;max-height:340px;margin:auto;border-radius:8px";
+ area.appendChild(img);
+});
 async function prepararAnaliseChatGPT(){
- const arquivo=fotosRegistradas[fotosRegistradas.length-1]?.arquivo;
+ const arquivo=document.getElementById("fotoAnalise").files?.[0] || fotosRegistradas[fotosRegistradas.length-1]?.arquivo;
  const status=document.getElementById("statusImagemIA");
- if(!arquivo){status.textContent="Adicione primeiro uma foto em Registro fotográfico acima.";return;}
+ if(!arquivo){status.textContent="Selecione uma foto abaixo ou adicione primeiro em Registro fotográfico acima.";return;}
  if(!arquivo.type.startsWith("image/")){status.textContent="O arquivo selecionado não é uma imagem.";return;}
  const instrucao=`Analise cuidadosamente a imagem anexada de ultrassonografia mamária. Faça uma descrição estruturada em português, distinguindo o que é realmente visível do que não pode ser avaliado nesta imagem estática. Não invente medidas, localização, Doppler, orientação ou margens. Leia as anotações do equipamento somente se estiverem legíveis. Informe lateralidade, localização/horário, distância do mamilo, três dimensões e unidade apenas se visíveis; tipo de achado; forma; orientação; margens; ecogenicidade; características posteriores; calcificações; vascularização somente se houver imagem Doppler; achados associados; limitações. Depois apresente uma descrição ultrassonográfica e uma categoria BI-RADS sugerida apenas se houver elementos suficientes, explicando a justificativa e a conduta a considerar. Se insuficiente, diga que não é possível classificar com segurança. Não substitua avaliação médica nem exame completo.
 Ao final, inclua um bloco JSON válido, sem comentários, com estas chaves exatas:
