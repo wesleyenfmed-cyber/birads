@@ -270,7 +270,7 @@ ULTRASSONOGRAFIA MAMÁRIA E AXILAR
 <input type="file" id="fotoAnalise" accept="image/*">
 <div id="previewAnalise" style="margin-top:10px"></div>
 <button type="button" class="secondary" id="btnPrepararChatGPT" onclick="prepararAnaliseChatGPT()">PREPARAR ANÁLISE NO CHATGPT GRATUITO</button>
-<p><small>Passo 1: toque no botão e copie a instrução. Passo 2: no ChatGPT, anexe a mesma foto e envie a instrução. Passo 3: copie a resposta completa e cole no campo abaixo.</small></p>
+<p><small>A foto e a instrução serão compartilhadas juntas pelo menu do iPhone. Depois de enviar no ChatGPT, copie a resposta completa e cole no campo abaixo.</small></p>
 <label>Resposta da análise do ChatGPT</label>
 <textarea id="respostaChatGPT" style="min-height:150px" placeholder="Cole aqui a resposta do ChatGPT. Se possível, mantenha o bloco JSON incluído na resposta."></textarea>
 <button type="button" class="green" onclick="importarAnaliseChatGPT()">IMPORTAR ANÁLISE E PREENCHER CAMPOS</button>
@@ -394,6 +394,7 @@ Use strings vazias quando não houver informação. Para BI-RADS, use apenas 0, 
   window.open("https://chatgpt.com/","_blank","noopener,noreferrer");
  }
 }
+let indiceLesaoIA=null;
 function importarAnaliseChatGPT(){
  const bruto=document.getElementById("respostaChatGPT").value.trim();
  const status=document.getElementById("statusImagemIA");
@@ -403,22 +404,26 @@ function importarAnaliseChatGPT(){
  if(bloco){try{dados=JSON.parse(bloco[0]);}catch(e){}}
  if(!dados){
   document.getElementById("resultadoImagemIA").textContent=bruto;
-  status.textContent="Texto importado para consulta, mas não encontrei JSON válido para preencher os campos. Peça ao ChatGPT que mantenha o bloco JSON final.";
+  status.textContent="Texto recebido, mas não encontrei JSON válido. Peça ao ChatGPT que mantenha o bloco JSON final.";
   return;
  }
  ultimaAvaliacaoImagem=dados;
- const setSelect=(id,valor)=>{const el=document.getElementById(id);if(!el||!valor)return;const alvo=String(valor).toLowerCase();const op=[...el.options].find(o=>o.text.toLowerCase()===alvo||o.value.toLowerCase()===alvo||o.text.toLowerCase().includes(alvo));if(op)el.value=op.value;};
- const setInput=(id,v)=>{if(v!==undefined&&v!==null&&String(v).trim()!=="")document.getElementById(id).value=String(v);};
- setInput("iaLocal",[dados.lado,dados.localizacao].filter(Boolean).join(", "));
- setInput("iaDistancia",dados.distancia_mamilo_cm);
- const medidas=String(dados.medidas_mm||"").match(/[0-9]+(?:[.,][0-9]+)?/g)||[];
- ["d1","d2","d3"].forEach((id,i)=>{if(medidas[i])setInput(id,medidas[i].replace(",", "."));});
- setInput("iaObs",dados.descricao_completa||"");
+ const setSelect=(id,valor)=>{
+  const el=document.getElementById(id);if(!el||!valor)return;
+  const alvo=String(valor).trim().toLowerCase();
+  const op=[...el.options].find(o=>o.value.toLowerCase()===alvo||o.text.toLowerCase()===alvo||o.text.toLowerCase().includes(alvo));
+  if(op)el.value=op.value;
+ };
+ const setInput=(id,v)=>{const el=document.getElementById(id);if(el&&v!==undefined&&v!==null&&String(v).trim()!=="")el.value=String(v);};
  if(String(dados.lado||"").toLowerCase().includes("direit"))setSelect("lado","Direita");
  if(String(dados.lado||"").toLowerCase().includes("esquerd"))setSelect("lado","Esquerda");
- const h=String(dados.localizacao||"").match(/(?:^|\D)(1[0-2]|[1-9])\s*(?:h|horas?)/i);
+ const local=String(dados.localizacao||"");
+ const h=local.match(/(?:^|\D)(1[0-2]|[1-9])\s*(?:h|horas?)/i);
  if(h)setSelect("horario",h[1]+"h");
- setSelect("tipo",dados.tipo==="NML"?"Lesão não nodular (NML)":dados.tipo);
+ const medidas=String(dados.medidas_mm||"").match(/[0-9]+(?:[.,][0-9]+)?/g)||[];
+ ["d1","d2","d3"].forEach((id,i)=>{if(medidas[i])setInput(id,medidas[i].replace(",", "."));});
+ setInput("dm",dados.distancia_mamilo_cm);
+ setSelect("tipo",String(dados.tipo||"").toUpperCase()==="NML"?"Lesão não nodular (NML)":dados.tipo);
  setSelect("forma",dados.forma);
  setSelect("orientacao",dados.orientacao);
  setSelect("margem",dados.margens);
@@ -426,15 +431,23 @@ function importarAnaliseChatGPT(){
  setSelect("posterior",dados.posterior);
  setSelect("vascularidade",dados.doppler);
  setSelect("calcificacoes",dados.calcificacoes);
- document.getElementById("status").value="Com achados focais";atualizarStatus();atualizarTipo();
- if(dados.birads_sugerido && ["0","1","2","3","4A","4B","4C","5","6"].includes(String(dados.birads_sugerido).toUpperCase()))document.getElementById("birads").value=String(dados.birads_sugerido).toUpperCase();
+ document.getElementById("status").value="Com achados focais";
+ atualizarStatus();atualizarTipo();
+ const categoria=String(dados.birads_sugerido||"").trim().toUpperCase();
+ const categoriasValidas=["0","1","2","3","4A","4B","4C","5","6"];
+ if(categoriasValidas.includes(categoria))document.getElementById("birads").value=categoria;
  if(dados.conduta)setInput("conduta",dados.conduta);
- document.getElementById("resultadoImagemIA").textContent=dados.descricao_completa||dados.impressao||bruto;
- document.getElementById("sugestaoBiradsIA").textContent="BI-RADS sugerido: "+(dados.birads_sugerido||"Indeterminado")+". "+(dados.justificativa_birads||"Conferir a imagem original e o exame completo.");
- document.getElementById("obsLesao").value=dados.descricao_completa||"";
- if(!lesoes.length){adicionarLesao();}else{lesoes[lesoes.length-1]=dados.descricao_completa||lesoes[lesoes.length-1];renderLesoes();}
+ const descricao=String(dados.descricao_completa||dados.impressao||"").trim();
+ document.getElementById("resultadoImagemIA").textContent=descricao||"O ChatGPT não forneceu uma descrição completa.";
+ document.getElementById("sugestaoBiradsIA").textContent="BI-RADS sugerido: "+(categoria||"Indeterminado")+". "+(dados.justificativa_birads||"Conferir a imagem original e o exame completo.")+" A categoria foi preenchida como sugestão e exige confirmação do profissional responsável.";
+ document.getElementById("obsLesao").value=descricao;
+ if(descricao){
+  if(indiceLesaoIA===null||indiceLesaoIA>=lesoes.length){lesoes.push(descricao);indiceLesaoIA=lesoes.length-1;}
+  else{lesoes[indiceLesaoIA]=descricao;}
+  renderLesoes();
+ }
  gerarLaudo();
- status.textContent="Análise importada. Campos preenchidos para revisão; confira todos os dados antes de finalizar o laudo.";
+ status.textContent="Análise importada: descrição inserida no laudo e BI-RADS sugerido preenchido quando informado. Revise e confirme os dados antes de finalizar.";
 }
 let ultimaAvaliacaoImagem=null;
 function sugerirBiradsImagem(d){
