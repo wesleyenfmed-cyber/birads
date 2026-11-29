@@ -264,50 +264,20 @@ ULTRASSONOGRAFIA MAMÁRIA E AXILAR
 </div>
 
 <div class="card no-print" id="analiseImagemIA">
-<h2>Análise complementar de imagem</h2>
-<p><small>Modelo gratuito executado localmente no navegador. Na primeira vez, baixa o modelo e pode exigir memória e conexão com a internet. A imagem selecionada não é enviada a uma API de IA.</small></p>
-<label>Foto da lesão para avaliação</label>
+<h2>Análise da imagem com ChatGPT gratuito</h2>
+<p><small>Fluxo gratuito, sem API, sem Gemini e sem cobrança. A imagem será analisada nesta conversa do ChatGPT: você precisará anexá-la manualmente quando a conversa abrir. Depois, cole aqui a resposta para preencher os campos.</small></p>
+<label>Foto do ultrassom</label>
 <input type="file" id="fotoAnalise" accept="image/*">
 <div id="previewAnalise" style="margin-top:10px"></div>
-<div class="grid">
-<div><label>Localização</label><input id="iaLocal" placeholder="Ex.: mama direita, 2h"></div>
-<div><label>Distância do mamilo (cm)</label><input id="iaDistancia" type="number" step=".1" placeholder="Ex.: 3"></div>
-</div>
-<div class="grid3">
-<div><label>Medida 1 (cm)</label><input id="iaMed1" type="number" step=".1"></div>
-<div><label>Medida 2 (cm)</label><input id="iaMed2" type="number" step=".1"></div>
-<div><label>Medida 3 (cm)</label><input id="iaMed3" type="number" step=".1"></div>
-</div>
-<label>Composição</label>
-<select id="iaComposicao"><option>Não definida</option><option>Predominantemente sólida</option><option>Predominantemente cística</option><option>Complexa cística e sólida</option></select>
-<label>Componente sólido</label>
-<select id="iaSolido"><option>Não identificado</option><option>Presente</option><option>Não foi possível determinar</option></select>
-<label>Forma</label>
-<select id="iaForma"><option>Não determinada</option><option>Oval</option><option>Redonda</option><option>Irregular</option></select>
-<label>Orientação</label>
-<select id="iaOrientacao"><option>Não determinada</option><option>Paralela</option><option>Não paralela</option></select>
-<label>Margens</label>
-<select id="iaMargens"><option>Não determinadas</option><option>Circunscritas</option><option>Não circunscritas</option><option>Parcialmente circunscritas</option></select>
-<label>Ecogenicidade</label>
-<select id="iaEco"><option>Não determinada</option><option>Anecoica</option><option>Hipoecoica</option><option>Isoecoica</option><option>Hiperecoica</option><option>Heterogênea</option></select>
-<label>Doppler do componente sólido</label>
-<select id="iaDoppler"><option>Não avaliado</option><option>Sem vascularização interna detectável</option><option>Com vascularização interna</option><option>Não foi possível determinar</option></select>
-<label>Características posteriores</label>
-<select id="iaPosterior"><option>Não determinadas</option><option>Sem alteração posterior evidente</option><option>Reforço acústico</option><option>Sombra acústica</option><option>Padrão combinado</option></select>
-<label>Parede / septações / projeção mural</label>
-<select id="iaParede"><option>Não avaliadas</option><option>Parede fina e regular</option><option>Espessamento parietal</option><option>Septações internas</option><option>Projeção mural</option><option>Não foi possível determinar</option></select>
-<label>Observações adicionais</label>
-<textarea id="iaObs" style="min-height:65px" placeholder="Descreva outros aspectos observados..."></textarea>
-<button type="button" class="secondary" id="btnAnalisarFoto" onclick="analisarFotoComIA()">ANALISAR IMAGEM NO DISPOSITIVO</button>
-<button type="button" class="secondary" id="btnAbrirChatGPT" onclick="window.open('https://chatgpt.com/','_blank','noopener,noreferrer')">SAIR DO APLICATIVO E VOLTAR À CONVERSA NO CHATGPT</button>
-<p><small>O ChatGPT será aberto em outra aba. A calculadora continuará aberta; depois, volte para a aba do BI-RADS. No ChatGPT, selecione esta conversa na lista de conversas para continuar aqui.</small></p>
-<p><small>Para usar o ChatGPT sem configurar API: abra o ChatGPT, anexe manualmente a mesma imagem do ultrassom e envie para análise. A foto não é transferida automaticamente desta calculadora.</small></p>
-<p><small>Modelo experimental geral, não treinado nem validado para ultrassonografia mamária. Não envia a foto para uma API paga, mas baixa os arquivos do modelo. Não envie imagens identificáveis. Confira todos os descritores; não use para decisão clínica isolada.</small></p>
-<div id="statusImagemIA" class="item" aria-live="polite">Anexe uma imagem e clique em ANALISAR IMAGEM NO DISPOSITIVO.</div>
-<div id="resultadoImagemIA" class="item" aria-live="polite">A descrição produzida pela IA aparecerá aqui.</div>
-<div id="sugestaoBiradsIA" class="item" aria-live="polite"><strong>Classificação sugerida:</strong> aguardando análise da imagem.</div>
-<button type="button" class="secondary" onclick="gerarAvaliacaoImagem()">ORGANIZAR DESCRITORES MANUAIS</button>
-<button type="button" class="green" onclick="copiarAvaliacaoImagem()">COPIAR AVALIAÇÃO</button>
+<button type="button" class="secondary" id="btnPrepararChatGPT" onclick="prepararAnaliseChatGPT()">PREPARAR ANÁLISE NO CHATGPT GRATUITO</button>
+<p><small>Passo 1: toque no botão e copie a instrução. Passo 2: no ChatGPT, anexe a mesma foto e envie a instrução. Passo 3: copie a resposta completa e cole no campo abaixo.</small></p>
+<label>Resposta da análise do ChatGPT</label>
+<textarea id="respostaChatGPT" style="min-height:150px" placeholder="Cole aqui a resposta do ChatGPT. Se possível, mantenha o bloco JSON incluído na resposta."></textarea>
+<button type="button" class="green" onclick="importarAnaliseChatGPT()">IMPORTAR ANÁLISE E PREENCHER CAMPOS</button>
+<div id="statusImagemIA" class="item" aria-live="polite">Selecione a foto para começar.</div>
+<div id="resultadoImagemIA" class="item" aria-live="polite">A descrição gerada pelo ChatGPT aparecerá aqui após a importação.</div>
+<div id="sugestaoBiradsIA" class="item" aria-live="polite"><strong>Classificação:</strong> aguardando análise.</div>
+<button type="button" class="secondary" onclick="copiarAvaliacaoImagem()">COPIAR DESCRIÇÃO</button>
 </div>
 
 <div class="card no-print">
@@ -390,87 +360,64 @@ document.getElementById("fotoAnalise").addEventListener("change",function(event)
  if(!arquivo||!arquivo.type.startsWith("image/"))return;
  fotoAnaliseUrl=URL.createObjectURL(arquivo);
  const img=document.createElement("img");
- img.src=fotoAnaliseUrl;img.alt="Imagem selecionada para avaliação";
- img.style.cssText="display:block;max-width:100%;max-height:320px;margin:auto;border-radius:8px";
+ img.src=fotoAnaliseUrl;img.alt="Imagem selecionada para análise";
+ img.style.cssText="display:block;max-width:100%;max-height:340px;margin:auto;border-radius:8px";
  area.appendChild(img);
 });
-let modeloVisaoLocal=null;
-async function analisarFotoComIA(){
- const input=document.getElementById("fotoAnalise"),arquivo=input.files&&input.files[0];
- const status=document.getElementById("statusImagemIA"),resultado=document.getElementById("resultadoImagemIA"),botao=document.getElementById("btnAnalisarFoto");
- if(!arquivo){status.textContent="Selecione a foto do ultrassom.";return;}
- if(!arquivo.type.startsWith("image/")){status.textContent="Selecione um arquivo de imagem válido.";return;}
- botao.disabled=true;botao.textContent="ANALISANDO...";
- resultado.textContent="A análise automática será exibida aqui. Não é necessário preencher os campos manualmente.";
- try{
-  if(!modeloVisaoLocal){
-   status.textContent="Carregando o modelo gratuito no navegador. Na primeira utilização, aguarde o download.";
-   const {pipeline,env}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.0.0");
-   env.allowLocalModels=false;env.useBrowserCache=true;
-   modeloVisaoLocal=await pipeline("image-text-to-text","HuggingFaceTB/SmolVLM-256M-Instruct",{device:navigator.gpu?"webgpu":"wasm",dtype:"q4"});
-  }
-  status.textContent="Lendo a imagem e os textos visíveis do equipamento...";
-  const url=URL.createObjectURL(arquivo);
-  try{
-   const prompt=`Analise esta fotografia de ultrassonografia mamária. Descreva somente o que estiver realmente visível. Leia também as anotações impressas na tela (mama/lado, posição do relógio, distância do mamilo e medidas), mas só preencha se estiverem legíveis. Não invente medidas, localização, Doppler ou achados. Se não for possível avaliar, escreva "Não avaliável". Gere uma sugestão de BI-RADS apenas se os descritores visíveis forem suficientes; caso contrário use "Indeterminado". Responda em português, somente JSON válido:
-{"lado":"","localizacao":"","distancia_mamilo_cm":"","medidas_cm":"","composicao":"","solido":"","forma":"","orientacao":"","margens":"","ecogenicidade":"","doppler":"","posterior":"","calcificacoes":"","achados_adicionais":"","descricao_completa":"","impressao":"","birads_sugerido":"","justificativa_birads":"","limitacoes":""}
-Não trate a ausência de Doppler na fotografia como ausência de vascularização. Não confunda marcadores, textos ou artefatos com lesões. Não conclua benignidade apenas pela ausência de sinais suspeitos.`;
-   const imagemData=await new Promise((resolve,reject)=>{const leitor=new FileReader();leitor.onload=()=>resolve(leitor.result);leitor.onerror=()=>reject(new Error("Não foi possível ler o arquivo de imagem."));leitor.readAsDataURL(arquivo);});
-   const mensagens=[{role:"user",content:[{type:"image",image:imagemData},{type:"text",text:prompt}]}];
-   const out=await modeloVisaoLocal(mensagens,{max_new_tokens:500,return_full_text:false});
-   let raw=Array.isArray(out)?out[0]?.generated_text:out?.generated_text||out;
-   let texto=typeof raw==="string"?raw:Array.isArray(raw)?raw.map(x=>x.text||x.content?.map?.(p=>p.text||"").join("")||"").join("\\n"):typeof raw==="object"?JSON.stringify(raw):String(raw);
-   let dados=null;
-   const limpo=texto.replace(/^[\\s\\S]*?(?=\\{)/,"").replace(/\\}[^}]*$/,"}");
-   try{dados=JSON.parse(limpo);}catch(e){const m=texto.match(/\\{[\\s\\S]*\\}/);if(m){try{dados=JSON.parse(m[0]);}catch(err){}}}
-   if(!dados && texto.trim())dados={descricao_completa:texto.trim(),impressao:"Descrição textual gerada; os campos estruturados não puderam ser extraídos.",birads_sugerido:"Não determinado",justificativa_birads:"Resposta do modelo não veio no formato estruturado.",limitacoes:"Revise manualmente os descritores."};
-   if(!dados)throw new Error("O modelo não retornou uma descrição estruturada. Tente uma foto mais nítida, aproximada e sem reflexos.");
-   ultimaAvaliacaoImagem=dados;
-   const set=(id,val)=>{const el=document.getElementById(id);if(!el||val==null||val==="")return;const v=String(val).trim().toLowerCase();const op=[...el.options].find(o=>o.text.trim().toLowerCase()===v||o.value.trim().toLowerCase()===v);if(op)el.value=op.value;};
-   const setMain=(id,val)=>{const el=document.getElementById(id);if(!el||!val)return;const v=String(val).trim().toLowerCase();const op=[...el.options].find(o=>o.text.trim().toLowerCase()===v||o.value.trim().toLowerCase()===v);if(op)el.value=op.value;};
-   set("iaComposicao",dados.composicao);set("iaSolido",dados.solido);set("iaForma",dados.forma);set("iaOrientacao",dados.orientacao);set("iaMargens",dados.margens);set("iaEco",dados.ecogenicidade);set("iaDoppler",dados.doppler);set("iaPosterior",dados.posterior);set("iaParede",dados.parede);
-   if(dados.localizacao||dados.lado)document.getElementById("iaLocal").value=[dados.lado,dados.localizacao].filter(Boolean).join(", ");
-   if(dados.distancia_mamilo_cm&&/^\\d+(?:[.,]\\d+)?$/.test(String(dados.distancia_mamilo_cm)))document.getElementById("iaDistancia").value=String(dados.distancia_mamilo_cm).replace(",",".");
-   const medidas=String(dados.medidas_cm||"").match(/\\d+(?:[.,]\\d+)?/g)||[];
-   ["iaMed1","iaMed2","iaMed3"].forEach((id,i)=>{if(medidas[i])document.getElementById(id).value=medidas[i].replace(",",".");});
-   if(dados.descricao_completa)document.getElementById("iaObs").value=dados.descricao_completa;
-   const lado=String(dados.lado||dados.localizacao||"").toLowerCase();
-   if(lado.includes("direit"))setMain("lado","Direita");else if(lado.includes("esquerd"))setMain("lado","Esquerda");
-   const hora=String(dados.localizacao||"").match(/(?:^|\\D)(1[0-2]|[1-9])\\s*(?:h|horas?)/i);
-   if(hora)setMain("horario",hora[1]+"h");
-   const dims=medidas.map(x=>Number(x.replace(",","."))*10);
-   ["d1","d2","d3"].forEach((id,i)=>{if(Number.isFinite(dims[i]))document.getElementById(id).value=dims[i].toFixed(1);});
-   if(dados.distancia_mamilo_cm&&/^\\d+(?:[.,]\\d+)?$/.test(String(dados.distancia_mamilo_cm)))document.getElementById("dm").value=String(dados.distancia_mamilo_cm).replace(",",".");
-   setMain("forma",dados.forma);setMain("orientacao",dados.orientacao);
-   const margem=String(dados.margens||"").toLowerCase();
-   if(margem.includes("circunscrit"))setMain("margem","Circunscritas");
-   else if(margem.includes("indistint"))setMain("margem","Indistintas");
-   else if(margem.includes("angular"))setMain("margem","Angulares");
-   else if(margem.includes("microlob"))setMain("margem","Microlobuladas");
-   else if(margem.includes("espicul"))setMain("margem","Espiculadas");
-   setMain("ecogenicidade",dados.ecogenicidade);
-   const posterior=String(dados.posterior||"").toLowerCase();
-   if(posterior.includes("reforço"))setMain("posterior","Reforço acústico posterior");
-   else if(posterior.includes("sombra"))setMain("posterior","Sombra acústica posterior");
-   else if(posterior.includes("sem alteração"))setMain("posterior","Sem características acústicas posteriores");
-   const doppler=String(dados.doppler||"").toLowerCase();
-   if(doppler.includes("sem vascular"))setMain("vascularidade","Ausente");
-   else if(doppler.includes("com vascular"))setMain("vascularidade","Vascularidade interna");
-   if(dados.calcificacoes)setMain("calcificacoes",dados.calcificacoes);
-   document.getElementById("status").value="Com achados focais";atualizarStatus();
-   if(!lesoes.length&&(dados.forma||dados.descricao_completa)){
-     adicionarLesao();
-     gerarLaudo();
-   }
-   sugerirBiradsImagem({forma:dados.forma,orientacao:dados.orientacao,margens:dados.margens,ecogenicidade:dados.ecogenicidade,composicao:dados.composicao,solido:dados.solido,posterior:dados.posterior,parede:dados.parede,observacoes:dados.achados_adicionais,birads_sugerido:dados.birads_sugerido});
-   const linhas=["AVALIAÇÃO AUTOMÁTICA DA IMAGEM — RASCUNHO",dados.descricao_completa||"Descrição não determinada pelo modelo.",dados.impressao?"Impressão: "+dados.impressao:"",dados.birads_sugerido?"BI-RADS sugerido pelo modelo: "+dados.birads_sugerido:"BI-RADS: não determinado automaticamente.",dados.justificativa_birads?"Justificativa: "+dados.justificativa_birads:"",dados.limitacoes?"Limitações: "+dados.limitacoes:"", "Revise os descritores e a classificação com a imagem original e o exame completo."].filter(Boolean);
-   resultado.textContent=linhas.join("\\n\\n");
-   status.textContent="Análise concluída. A descrição foi gerada automaticamente; não é necessário preencher os campos manualmente.";
-  }finally{URL.revokeObjectURL(url);}
- }catch(e){modeloVisaoLocal=null;status.textContent="Não foi possível concluir a análise: "+(e?.message||String(e))+". Nenhuma API paga foi utilizada.";}
- finally{botao.disabled=false;botao.textContent="ANALISAR IMAGEM NO DISPOSITIVO";}
+function prepararAnaliseChatGPT(){
+ const arquivo=document.getElementById("fotoAnalise").files?.[0];
+ const status=document.getElementById("statusImagemIA");
+ if(!arquivo){status.textContent="Selecione primeiro a foto do ultrassom.";return;}
+ const instrucao=`Analise cuidadosamente esta imagem de ultrassonografia mamária. Faça uma descrição estruturada em português, distinguindo o que é realmente visível do que não pode ser avaliado nesta imagem estática. Não invente medidas, localização, Doppler, orientação ou margens. Leia as anotações do equipamento somente se estiverem legíveis. Informe lateralidade, localização/horário, distância do mamilo, três dimensões e unidade apenas se visíveis; tipo de achado; forma; orientação; margens; ecogenicidade; características posteriores; calcificações; vascularização somente se houver imagem Doppler; achados associados; limitações. Depois apresente uma descrição ultrassonográfica e uma categoria BI-RADS sugerida apenas se houver elementos suficientes, explicando a justificativa e a conduta a considerar. Se insuficiente, diga que não é possível classificar com segurança. Não substitua avaliação médica nem exame completo.
+Ao final, inclua um bloco JSON válido, sem comentários, com estas chaves exatas:
+{"lado":"","localizacao":"","distancia_mamilo_cm":"","medidas_mm":"","tipo":"","forma":"","orientacao":"","margens":"","ecogenicidade":"","posterior":"","calcificacoes":"","doppler":"","descricao_completa":"","impressao":"","birads_sugerido":"","justificativa_birads":"","conduta":"","limitacoes":""}
+Use strings vazias quando não houver informação. Para BI-RADS, use apenas 0, 1, 2, 3, 4A, 4B, 4C, 5, 6 ou "Indeterminado".`;
+ try{navigator.clipboard.writeText(instrucao).then(()=>{status.textContent="Instrução copiada! Agora abra o ChatGPT, anexe manualmente esta mesma foto e cole a instrução na conversa.";}).catch(()=>{document.getElementById("respostaChatGPT").value=instrucao;status.textContent="Não foi possível copiar automaticamente. A instrução foi colocada no campo abaixo para você copiar.";});}
+ catch(e){document.getElementById("respostaChatGPT").value=instrucao;status.textContent="Copie a instrução exibida no campo de resposta e use-a no ChatGPT.";}
+ window.open("https://chatgpt.com/","_blank","noopener,noreferrer");
 }
-
+function importarAnaliseChatGPT(){
+ const bruto=document.getElementById("respostaChatGPT").value.trim();
+ const status=document.getElementById("statusImagemIA");
+ if(!bruto){status.textContent="Cole primeiro a resposta do ChatGPT.";return;}
+ let dados=null;
+ const bloco=bruto.match(/\{[\s\S]*\}/);
+ if(bloco){try{dados=JSON.parse(bloco[0]);}catch(e){}}
+ if(!dados){
+  document.getElementById("resultadoImagemIA").textContent=bruto;
+  status.textContent="Texto importado para consulta, mas não encontrei JSON válido para preencher os campos. Peça ao ChatGPT que mantenha o bloco JSON final.";
+  return;
+ }
+ ultimaAvaliacaoImagem=dados;
+ const setSelect=(id,valor)=>{const el=document.getElementById(id);if(!el||!valor)return;const alvo=String(valor).toLowerCase();const op=[...el.options].find(o=>o.text.toLowerCase()===alvo||o.value.toLowerCase()===alvo||o.text.toLowerCase().includes(alvo));if(op)el.value=op.value;};
+ const setInput=(id,v)=>{if(v!==undefined&&v!==null&&String(v).trim()!=="")document.getElementById(id).value=String(v);};
+ setInput("iaLocal",[dados.lado,dados.localizacao].filter(Boolean).join(", "));
+ setInput("iaDistancia",dados.distancia_mamilo_cm);
+ const medidas=String(dados.medidas_mm||"").match(/[0-9]+(?:[.,][0-9]+)?/g)||[];
+ ["d1","d2","d3"].forEach((id,i)=>{if(medidas[i])setInput(id,medidas[i].replace(",", "."));});
+ setInput("iaObs",dados.descricao_completa||"");
+ if(String(dados.lado||"").toLowerCase().includes("direit"))setSelect("lado","Direita");
+ if(String(dados.lado||"").toLowerCase().includes("esquerd"))setSelect("lado","Esquerda");
+ const h=String(dados.localizacao||"").match(/(?:^|\D)(1[0-2]|[1-9])\s*(?:h|horas?)/i);
+ if(h)setSelect("horario",h[1]+"h");
+ setSelect("tipo",dados.tipo==="NML"?"Lesão não nodular (NML)":dados.tipo);
+ setSelect("forma",dados.forma);
+ setSelect("orientacao",dados.orientacao);
+ setSelect("margem",dados.margens);
+ setSelect("ecogenicidade",dados.ecogenicidade);
+ setSelect("posterior",dados.posterior);
+ setSelect("vascularidade",dados.doppler);
+ setSelect("calcificacoes",dados.calcificacoes);
+ document.getElementById("status").value="Com achados focais";atualizarStatus();atualizarTipo();
+ if(dados.birads_sugerido && ["0","1","2","3","4A","4B","4C","5","6"].includes(String(dados.birads_sugerido).toUpperCase()))document.getElementById("birads").value=String(dados.birads_sugerido).toUpperCase();
+ if(dados.conduta)setInput("conduta",dados.conduta);
+ document.getElementById("resultadoImagemIA").textContent=dados.descricao_completa||dados.impressao||bruto;
+ document.getElementById("sugestaoBiradsIA").textContent="BI-RADS sugerido: "+(dados.birads_sugerido||"Indeterminado")+". "+(dados.justificativa_birads||"Conferir a imagem original e o exame completo.");
+ document.getElementById("obsLesao").value=dados.descricao_completa||"";
+ if(!lesoes.length){adicionarLesao();}else{lesoes[lesoes.length-1]=dados.descricao_completa||lesoes[lesoes.length-1];renderLesoes();}
+ gerarLaudo();
+ status.textContent="Análise importada. Campos preenchidos para revisão; confira todos os dados antes de finalizar o laudo.";
+}
 let ultimaAvaliacaoImagem=null;
 function sugerirBiradsImagem(d){
  const norm=v=>String(v||"").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
@@ -485,34 +432,11 @@ function sugerirBiradsImagem(d){
  document.getElementById("sugestaoBiradsIA").innerHTML="<strong>Classificação BI-RADS: requer conferência médica.</strong><br>"+(alertas.length?"Descritores para revisão: "+alertas.join(", ")+".":"O modelo não identificou alerta específico, mas isso não exclui achados suspeitos.")+"<br><small>"+(d.birads_sugerido?"Sugestão textual do modelo: "+String(d.birads_sugerido)+". ":"")+"A categoria final não foi alterada automaticamente. Revise as imagens e o exame completo antes de selecionar o BI-RADS.</small>";
 }
 
-function gerarAvaliacaoImagem(){
- const ids=["iaLocal","iaDistancia","iaMed1","iaMed2","iaMed3","iaComposicao","iaSolido","iaForma","iaOrientacao","iaMargens","iaEco","iaDoppler","iaPosterior","iaParede","iaObs"];
- const v=id=>document.getElementById(id).value.trim();
- const medidas=[v("iaMed1"),v("iaMed2"),v("iaMed3")].filter(Boolean);
- const linhas=[];
- linhas.push("AVALIAÇÃO COMPLEMENTAR DE IMAGEM — RASCUNHO");
- if(v("iaLocal"))linhas.push("Localização: "+v("iaLocal")+".");
- if(v("iaDistancia"))linhas.push("Distância do mamilo: "+v("iaDistancia")+" cm.");
- if(medidas.length)linhas.push("Dimensões informadas: "+medidas.join(" x ")+" cm.");
- linhas.push("Composição: "+v("iaComposicao")+".");
- linhas.push("Componente sólido: "+v("iaSolido")+".");
- linhas.push("Forma: "+v("iaForma")+". Orientação: "+v("iaOrientacao")+". Margens: "+v("iaMargens")+".");
- linhas.push("Ecogenicidade: "+v("iaEco")+".");
- linhas.push("Doppler: "+v("iaDoppler")+".");
- linhas.push("Características posteriores: "+v("iaPosterior")+".");
- linhas.push("Parede/septações/projeção mural: "+v("iaParede")+".");
- if(v("iaObs"))linhas.push("Observações: "+v("iaObs"));
- if(v("iaComposicao")==="Complexa cística e sólida"||v("iaSolido")==="Presente"){
-  linhas.push("PONTO DE ATENÇÃO: confirmar em tempo real a natureza do componente sólido, sua relação com a parede/cavidade e a vascularização. Se confirmada massa complexa cística e sólida, requer avaliação médica cuidadosa e consideração de investigação histológica conforme o contexto.");
- }
- linhas.push("Limitação: esta ferramenta apenas organiza os dados informados. Não interpreta automaticamente a imagem, não atribui categoria BI-RADS e não substitui a avaliação do médico.");
- document.getElementById("resultadoImagemIA").textContent=linhas.join("\\n");
-}
+function gerarAvaliacaoImagem(){importarAnaliseChatGPT();}
 function copiarAvaliacaoImagem(){
  const texto=document.getElementById("resultadoImagemIA").textContent;
- if(navigator.clipboard&&navigator.clipboard.writeText){
-  navigator.clipboard.writeText(texto).then(()=>alert("Avaliação copiada.")).catch(()=>alert("Não foi possível copiar automaticamente. Selecione o texto para copiar."));
- }else{alert("Selecione o texto da avaliação para copiar.");}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(texto).then(()=>alert("Descrição copiada.")).catch(()=>alert("Selecione o texto para copiar."));
+ else alert("Selecione o texto para copiar.");
 }
 
 function atualizarTipo(){
