@@ -426,12 +426,43 @@ Não trate a ausência de Doppler na fotografia como ausência de vascularizaç�
    if(!dados && texto.trim())dados={descricao_completa:texto.trim(),impressao:"Descrição textual gerada; os campos estruturados não puderam ser extraídos.",birads_sugerido:"Não determinado",justificativa_birads:"Resposta do modelo não veio no formato estruturado.",limitacoes:"Revise manualmente os descritores."};
    if(!dados)throw new Error("O modelo não retornou uma descrição estruturada. Tente uma foto mais nítida, aproximada e sem reflexos.");
    ultimaAvaliacaoImagem=dados;
-   const set=(id,val)=>{const el=document.getElementById(id);if(!el||!val)return;const v=String(val).trim();const op=[...el.options].find(o=>o.text.toLowerCase()===v.toLowerCase()||o.value.toLowerCase()===v.toLowerCase());if(op)el.value=op.value;};
+   const set=(id,val)=>{const el=document.getElementById(id);if(!el||val==null||val==="")return;const v=String(val).trim().toLowerCase();const op=[...el.options].find(o=>o.text.trim().toLowerCase()===v||o.value.trim().toLowerCase()===v);if(op)el.value=op.value;};
+   const setMain=(id,val)=>{const el=document.getElementById(id);if(!el||!val)return;const v=String(val).trim().toLowerCase();const op=[...el.options].find(o=>o.text.trim().toLowerCase()===v||o.value.trim().toLowerCase()===v);if(op)el.value=op.value;};
    set("iaComposicao",dados.composicao);set("iaSolido",dados.solido);set("iaForma",dados.forma);set("iaOrientacao",dados.orientacao);set("iaMargens",dados.margens);set("iaEco",dados.ecogenicidade);set("iaDoppler",dados.doppler);set("iaPosterior",dados.posterior);set("iaParede",dados.parede);
    if(dados.localizacao||dados.lado)document.getElementById("iaLocal").value=[dados.lado,dados.localizacao].filter(Boolean).join(", ");
    if(dados.distancia_mamilo_cm&&/^\\d+(?:[.,]\\d+)?$/.test(String(dados.distancia_mamilo_cm)))document.getElementById("iaDistancia").value=String(dados.distancia_mamilo_cm).replace(",",".");
+   const medidas=String(dados.medidas_cm||"").match(/\\d+(?:[.,]\\d+)?/g)||[];
+   ["iaMed1","iaMed2","iaMed3"].forEach((id,i)=>{if(medidas[i])document.getElementById(id).value=medidas[i].replace(",",".");});
    if(dados.descricao_completa)document.getElementById("iaObs").value=dados.descricao_completa;
-   sugerirBiradsImagem({forma:dados.forma,orientacao:dados.orientacao,margens:dados.margens,ecogenicidade:dados.ecogenicidade,composicao:dados.composicao,solido:dados.solido,posterior:dados.posterior,parede:dados.parede,observacoes:dados.achados_adicionais});
+   const lado=String(dados.lado||dados.localizacao||"").toLowerCase();
+   if(lado.includes("direit"))setMain("lado","Direita");else if(lado.includes("esquerd"))setMain("lado","Esquerda");
+   const hora=String(dados.localizacao||"").match(/(?:^|\\D)(1[0-2]|[1-9])\\s*(?:h|horas?)/i);
+   if(hora)setMain("horario",hora[1]+"h");
+   const dims=medidas.map(x=>Number(x.replace(",","."))*10);
+   ["d1","d2","d3"].forEach((id,i)=>{if(Number.isFinite(dims[i]))document.getElementById(id).value=dims[i].toFixed(1);});
+   if(dados.distancia_mamilo_cm&&/^\\d+(?:[.,]\\d+)?$/.test(String(dados.distancia_mamilo_cm)))document.getElementById("dm").value=String(dados.distancia_mamilo_cm).replace(",",".");
+   setMain("forma",dados.forma);setMain("orientacao",dados.orientacao);
+   const margem=String(dados.margens||"").toLowerCase();
+   if(margem.includes("circunscrit"))setMain("margem","Circunscritas");
+   else if(margem.includes("indistint"))setMain("margem","Indistintas");
+   else if(margem.includes("angular"))setMain("margem","Angulares");
+   else if(margem.includes("microlob"))setMain("margem","Microlobuladas");
+   else if(margem.includes("espicul"))setMain("margem","Espiculadas");
+   setMain("ecogenicidade",dados.ecogenicidade);
+   const posterior=String(dados.posterior||"").toLowerCase();
+   if(posterior.includes("reforço"))setMain("posterior","Reforço acústico posterior");
+   else if(posterior.includes("sombra"))setMain("posterior","Sombra acústica posterior");
+   else if(posterior.includes("sem alteração"))setMain("posterior","Sem características acústicas posteriores");
+   const doppler=String(dados.doppler||"").toLowerCase();
+   if(doppler.includes("sem vascular"))setMain("vascularidade","Ausente");
+   else if(doppler.includes("com vascular"))setMain("vascularidade","Vascularidade interna");
+   if(dados.calcificacoes)setMain("calcificacoes",dados.calcificacoes);
+   document.getElementById("status").value="Com achados focais";atualizarStatus();
+   if(!lesoes.length&&(dados.forma||dados.descricao_completa)){
+     adicionarLesao();
+     gerarLaudo();
+   }
+   sugerirBiradsImagem({forma:dados.forma,orientacao:dados.orientacao,margens:dados.margens,ecogenicidade:dados.ecogenicidade,composicao:dados.composicao,solido:dados.solido,posterior:dados.posterior,parede:dados.parede,observacoes:dados.achados_adicionais,birads_sugerido:dados.birads_sugerido});
    const linhas=["AVALIAÇÃO AUTOMÁTICA DA IMAGEM — RASCUNHO",dados.descricao_completa||"Descrição não determinada pelo modelo.",dados.impressao?"Impressão: "+dados.impressao:"",dados.birads_sugerido?"BI-RADS sugerido pelo modelo: "+dados.birads_sugerido:"BI-RADS: não determinado automaticamente.",dados.justificativa_birads?"Justificativa: "+dados.justificativa_birads:"",dados.limitacoes?"Limitações: "+dados.limitacoes:"", "Revise os descritores e a classificação com a imagem original e o exame completo."].filter(Boolean);
    resultado.textContent=linhas.join("\\n\\n");
    status.textContent="Análise concluída. A descrição foi gerada automaticamente; não é necessário preencher os campos manualmente.";
@@ -443,29 +474,15 @@ Não trate a ausência de Doppler na fotografia como ausência de vascularizaç�
 let ultimaAvaliacaoImagem=null;
 function sugerirBiradsImagem(d){
  const norm=v=>String(v||"").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
- const forma=norm(d.forma), orient=norm(d.orientacao), margem=norm(d.margens), eco=norm(d.ecogenicidade), comp=norm(d.composicao), sol=norm(d.solido), post=norm(d.posterior), parede=norm(d.parede), obs=norm(d.observacoes);
- const suspeitos=[];
- if(forma.includes("irregular"))suspeitos.push("forma irregular");
- if(orient.includes("nao paralela"))suspeitos.push("orientação não paralela");
- if(margem.includes("nao circunscrita"))suspeitos.push("margens não circunscritas");
- if(post.includes("sombra"))suspeitos.push("sombra acústica posterior");
- if(comp.includes("complexa")||parede.includes("projecao mural")||parede.includes("espessamento parietal"))suspeitos.push("componente cístico/sólido ou alteração parietal que exige avaliação");
- if(obs.includes("calcifica")||obs.includes("distor")||obs.includes("duct"))suspeitos.push("achado adicional descrito pelo modelo");
- const completos=forma==="oval"&&orient==="paralela"&&margem==="circunscritas"&&eco==="hipoecoica"&&comp.includes("solida")&&sol==="presente";
- const painel=document.getElementById("sugestaoBiradsIA");
- if(suspeitos.length){
-  document.getElementById("birads").value="4A";
-  painel.innerHTML="<strong>Sugestão automática: BI-RADS 4 (achado suspeito; subcategoria não definida).</strong><br>Critérios que exigem revisão: "+suspeitos.join(", ")+".<br><small>O campo foi preenchido como 4A apenas provisoriamente para sinalizar necessidade de revisão; ajuste a categoria conforme avaliação integral. Não é uma classificação final.</small>";
-  document.getElementById("conduta").value="Revisão diagnóstica pelo médico. Considerar investigação histológica conforme avaliação completa e contexto clínico.";
-  return;
- }
- if(completos){
-  document.getElementById("birads").value="3";
-  painel.innerHTML="<strong>Sugestão automática: BI-RADS 3 — provavelmente benigno.</strong><br>Base: nódulo sólido oval, paralelo, circunscrito e hipoecoico, sem sinal suspeito detectado pelo modelo.<br><small>Confirme todos os descritores e o exame completo antes de manter a categoria. O modelo pode errar; imagem isolada não estabelece BI-RADS.</small>";
-  document.getElementById("conduta").value="Acompanhamento ultrassonográfico em curto intervalo, conforme avaliação médica e protocolo aplicável.";
-  return;
- }
- painel.innerHTML="<strong>BI-RADS não sugerido automaticamente — dados insuficientes ou inconclusivos.</strong><br>Confira os descritores e classifique após revisar o exame completo. Campos não avaliáveis não serão presumidos.";
+ const forma=norm(d.forma), orient=norm(d.orientacao), margem=norm(d.margens), post=norm(d.posterior), parede=norm(d.parede), obs=norm(d.observacoes);
+ const alertas=[];
+ if(forma.includes("irregular"))alertas.push("forma irregular");
+ if(orient.includes("nao paralela"))alertas.push("orientação não paralela");
+ if(margem.includes("nao circunscrita")||margem.includes("indistinta")||margem.includes("angular")||margem.includes("espicul"))alertas.push("margens não circunscritas");
+ if(post.includes("sombra"))alertas.push("sombra acústica posterior");
+ if(parede.includes("projecao mural")||parede.includes("espessamento parietal"))alertas.push("alteração parietal");
+ if(obs.includes("calcifica")||obs.includes("distor")||obs.includes("duct"))alertas.push("achado adicional que exige revisão");
+ document.getElementById("sugestaoBiradsIA").innerHTML="<strong>Classificação BI-RADS: requer conferência médica.</strong><br>"+(alertas.length?"Descritores para revisão: "+alertas.join(", ")+".":"O modelo não identificou alerta específico, mas isso não exclui achados suspeitos.")+"<br><small>"+(d.birads_sugerido?"Sugestão textual do modelo: "+String(d.birads_sugerido)+". ":"")+"A categoria final não foi alterada automaticamente. Revise as imagens e o exame completo antes de selecionar o BI-RADS.</small>";
 }
 
 function gerarAvaliacaoImagem(){
