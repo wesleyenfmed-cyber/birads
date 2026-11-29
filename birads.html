@@ -418,73 +418,13 @@ async function analisarFotoComIA(){
   const dados=await resposta.json().catch(()=>({}));
   if(!resposta.ok)throw new Error(dados.error||"Não foi possível concluir a análise.");
   resultado.textContent=dados.analysis||"A IA não retornou uma descrição.";
-  if(dados.descriptors) preencherDescritoresDaIA(dados.descriptors);
-  status.textContent="Análise concluída. Os descritores identificáveis foram preenchidos automaticamente. Revise e confirme antes de adicionar a lesão ao laudo.";
+  status.textContent="Análise concluída. Revise todos os achados com a imagem original e o exame dinâmico."
  }catch(e){
   status.textContent="Não foi possível analisar: "+e.message;
  }finally{
   botao.disabled=false;botao.textContent="ANALISAR IMAGEM COM IA";
  }
 }
-function preencherDescritoresDaIA(d){
- const setIfOption=(id,value)=>{
-  const el=document.getElementById(id);
-  if(!el||!value)return false;
-  const option=[...el.options].find(o=>o.value===value||o.text===value);
-  if(option){el.value=option.value;return true;}
-  return false;
- };
- const setText=(id,value)=>{const el=document.getElementById(id);if(el&&value)el.value=value;};
- // A localização e os valores são lidos da imagem somente quando a IA os identifica.
- if(d.side==="Direita"||d.side==="Esquerda")setIfOption("lado",d.side);
- const hora=(d.clock||"").match(/^(?:[1-9]|1[0-2])h?$/i);
- if(hora)setIfOption("horario",hora[0].toLowerCase().replace("h","")+"h");
- if(d.nipple_distance_cm&&/^\d+(?:[.,]\d+)?$/.test(d.nipple_distance_cm))setText("dm",d.nipple_distance_cm.replace(",","."));
- const medidas=Array.isArray(d.measurements_mm)?d.measurements_mm:[];
- ["d1","d2","d3"].forEach((id,i)=>{if(medidas[i]&&/^\d+(?:[.,]\d+)?$/.test(medidas[i]))setText(id,medidas[i].replace(",", "."));});
- setIfOption("forma",d.shape);
- setIfOption("orientacao",d.orientation);
- setIfOption("ecogenicidade",d.echogenicity);
- const posteriorMap={
-  "Sem alteração posterior evidente":"Sem características acústicas posteriores",
-  "Reforço acústico":"Reforço acústico posterior",
-  "Sombra acústica":"Sombra acústica posterior",
-  "Padrão combinado":"Padrão combinado"
- };
- if(posteriorMap[d.posterior_features])setIfOption("posterior",posteriorMap[d.posterior_features]);
- if(d.doppler==="Com vascularização interna")setIfOption("vascularidade","Vascularidade interna");
- if(d.doppler==="Sem vascularização interna detectável")setIfOption("vascularidade","Ausente");
- // Atualiza também os campos auxiliares que já existiam na calculadora.
- setText("iaLocal",d.location_text);
- setText("iaDistancia",d.nipple_distance_cm);
- if(medidas[0])setText("iaMed1",medidas[0]);
- if(medidas[1])setText("iaMed2",medidas[1]);
- if(medidas[2])setText("iaMed3",medidas[2]);
- setIfOption("iaComposicao",d.composition);
- setIfOption("iaSolido",d.solid_component);
- setIfOption("iaForma",d.shape);
- setIfOption("iaOrientacao",d.orientation);
- setIfOption("iaMargens",d.margins);
- setIfOption("iaEco",d.echogenicity);
- setIfOption("iaDoppler",d.doppler);
- setIfOption("iaPosterior",({
-  "Sem alteração posterior evidente":"Sem alteração posterior evidente",
-  "Reforço acústico":"Reforço acústico",
-  "Sombra acústica":"Sombra acústica",
-  "Padrão combinado":"Padrão combinado"
- })[d.posterior_features]);
- setIfOption("iaParede",d.wall_septa_mural);
- setText("iaObs",[d.additional_findings,d.limitations].filter(Boolean).join(" "));
- // Define o tipo de achado apenas quando a IA reconhece componente sólido.
- if(d.composition==="Predominantemente sólida"||d.solid_component==="Presente"){
-  setIfOption("status","Com achados focais");
-  atualizarStatus();
-  setIfOption("tipo","Nódulo (massa)");
-  atualizarTipo();
-  setText("obsLesao","Descritores preenchidos pela análise assistida por IA. Revisar na imagem original: "+(d.description||""));
- }
-}
-
 function prepararImagemParaIA(arquivo){
  return new Promise((resolve,reject)=>{
   const url=URL.createObjectURL(arquivo),img=new Image();
