@@ -305,6 +305,7 @@ ULTRASSONOGRAFIA MAMÁRIA E AXILAR
 <p><small>Modelo experimental geral, não treinado nem validado para ultrassonografia mamária. Não envia a foto para uma API paga, mas baixa os arquivos do modelo. Não envie imagens identificáveis. Confira todos os descritores; não use para decisão clínica isolada.</small></p>
 <div id="statusImagemIA" class="item" aria-live="polite">Anexe uma imagem e clique em ANALISAR IMAGEM NO DISPOSITIVO.</div>
 <div id="resultadoImagemIA" class="item" aria-live="polite">A descrição produzida pela IA aparecerá aqui.</div>
+<div id="sugestaoBiradsIA" class="item" aria-live="polite"><strong>Classificação sugerida:</strong> aguardando análise da imagem.</div>
 <button type="button" class="secondary" onclick="gerarAvaliacaoImagem()">ORGANIZAR DESCRITORES MANUAIS</button>
 <button type="button" class="green" onclick="copiarAvaliacaoImagem()">COPIAR AVALIAÇÃO</button>
 </div>
@@ -440,6 +441,8 @@ Se for apenas uma imagem com texto ou sem lesão claramente visível, informe is
      if(valor&&[...campo.options].some(o=>o.value===valor||o.text===valor))campo.value=valor;
     }
     if(json.observacoes)document.getElementById("iaObs").value=String(json.observacoes).slice(0,1800);
+    ultimaAvaliacaoImagem=json;
+    sugerirBiradsImagem(json);
     resultado.textContent="DESCRIÇÃO SUGERIDA PELO MODELO LOCAL\\n\\n"+(json.observacoes||"Sem observações adicionais.")+"\\n\\nDescritores sugeridos foram preenchidos nos campos abaixo. Revise cada um.";
    }
    status.textContent="Processamento concluído no dispositivo. Revise os campos e compare com a imagem original; não use a resposta isoladamente para definir BI-RADS.";
@@ -451,6 +454,35 @@ Se for apenas uma imagem com texto ou sem lesão claramente visível, informe is
   botao.disabled=false;
   botao.textContent="ANALISAR IMAGEM NO DISPOSITIVO";
  }
+}
+
+
+let ultimaAvaliacaoImagem=null;
+function sugerirBiradsImagem(d){
+ const norm=v=>String(v||"").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
+ const forma=norm(d.forma), orient=norm(d.orientacao), margem=norm(d.margens), eco=norm(d.ecogenicidade), comp=norm(d.composicao), sol=norm(d.solido), post=norm(d.posterior), parede=norm(d.parede), obs=norm(d.observacoes);
+ const suspeitos=[];
+ if(forma.includes("irregular"))suspeitos.push("forma irregular");
+ if(orient.includes("nao paralela"))suspeitos.push("orientação não paralela");
+ if(margem.includes("nao circunscrita"))suspeitos.push("margens não circunscritas");
+ if(post.includes("sombra"))suspeitos.push("sombra acústica posterior");
+ if(comp.includes("complexa")||parede.includes("projecao mural")||parede.includes("espessamento parietal"))suspeitos.push("componente cístico/sólido ou alteração parietal que exige avaliação");
+ if(obs.includes("calcifica")||obs.includes("distor")||obs.includes("duct"))suspeitos.push("achado adicional descrito pelo modelo");
+ const completos=forma==="oval"&&orient==="paralela"&&margem==="circunscritas"&&eco==="hipoecoica"&&comp.includes("solida")&&sol==="presente";
+ const painel=document.getElementById("sugestaoBiradsIA");
+ if(suspeitos.length){
+  document.getElementById("birads").value="4A";
+  painel.innerHTML="<strong>Sugestão automática: BI-RADS 4 (achado suspeito; subcategoria não definida).</strong><br>Critérios que exigem revisão: "+suspeitos.join(", ")+".<br><small>O campo foi preenchido como 4A apenas provisoriamente para sinalizar necessidade de revisão; ajuste a categoria conforme avaliação integral. Não é uma classificação final.</small>";
+  document.getElementById("conduta").value="Revisão diagnóstica pelo médico. Considerar investigação histológica conforme avaliação completa e contexto clínico.";
+  return;
+ }
+ if(completos){
+  document.getElementById("birads").value="3";
+  painel.innerHTML="<strong>Sugestão automática: BI-RADS 3 — provavelmente benigno.</strong><br>Base: nódulo sólido oval, paralelo, circunscrito e hipoecoico, sem sinal suspeito detectado pelo modelo.<br><small>Confirme todos os descritores e o exame completo antes de manter a categoria. O modelo pode errar; imagem isolada não estabelece BI-RADS.</small>";
+  document.getElementById("conduta").value="Acompanhamento ultrassonográfico em curto intervalo, conforme avaliação médica e protocolo aplicável.";
+  return;
+ }
+ painel.innerHTML="<strong>BI-RADS não sugerido automaticamente — dados insuficientes ou inconclusivos.</strong><br>Confira os descritores e classifique após revisar o exame completo. Campos não avaliáveis não serão presumidos.";
 }
 
 function gerarAvaliacaoImagem(){
