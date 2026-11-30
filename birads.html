@@ -552,30 +552,57 @@ renderLesoes();
 
 function analisarDescritores(){
  const a=[];
- if(valor("status")==="Com achados focais"){
-  if(valor("tipo")==="Nódulo (massa)"){
-   const sinais=[];
-   if(valor("forma")==="Irregular") sinais.push("forma irregular");
-   if(valor("orientacao")==="Não paralela") sinais.push("orientação não paralela");
-   if(["Indistintas","Angulares","Microlobuladas","Espiculadas"].includes(valor("margem"))) sinais.push("margem não circunscrita: "+valor("margem"));
-   if(valor("halo")==="Presente") sinais.push("halo ecogênico presente");
-   if(valor("pseudocapsula")==="Presente") sinais.push("pseudocápsula ecogênica presente");
-   if(["Vascularidade interna","Vasos na periferia"].includes(valor("vascularidade"))) sinais.push("vascularidade: "+valor("vascularidade"));
-   if(valor("calcificacoes")!=="Não identificadas") sinais.push("calcificações: "+valor("calcificacoes"));
-   if(valor("elastografia")==="Rígida") sinais.push("elastografia rígida");
-   if(sinais.length) a.push("Nódulo: revisar "+sinais.join(", ")+".");
-   if(valor("forma")==="Lobulada") a.push("Forma lobulada: interpretar junto ao contorno e aos demais descritores; não define categoria isoladamente.");
-   if(valor("posterior")==="Sombra acústica posterior") a.push("Sombra acústica posterior: considerar no contexto morfológico.");
-  }
-  if(valor("tipo")==="Lesão não nodular (NML)"){
-   if(["Linear","Segmentar"].includes(valor("distribuicao"))) a.push("NML com distribuição "+valor("distribuicao")+": revisar padrão e achados associados.");
-   if(valor("associadosNML")!=="Nenhum identificado") a.push("NML com achado associado: "+valor("associadosNML")+".");
-  }
- }
- if(valor("axilaD")==="Linfonodos com alterações suspeitas"||valor("axilaE")==="Linfonodos com alterações suspeitas") a.push("Linfonodos axilares assinalados como suspeitos: revisar córtex, hilo e vascularidade.");
- document.getElementById("alertaDescritores").textContent=a.length?"REVISÃO NECESSÁRIA — "+a.join(" ")+" A ferramenta não atribui BI-RADS automaticamente.":"Nenhum alerta programado foi acionado. Isso não exclui suspeição; revisar imagens e contexto clínico.";
-}
+ let sugestao="Indeterminado";
+ let justificativa=[];
+ const temAchado=valor("status")==="Com achados focais";
+ const tipo=valor("tipo");
 
+ if(!temAchado){
+   sugestao="BI-RADS 1 (sugestão)";
+   justificativa.push("Não foram selecionados achados focais.");
+ } else if(tipo==="Caso especial benigno"){
+   const caso=valor("caso");
+   if(caso==="Cisto simples"||caso==="Linfonodo intramamário típico"||caso==="Implante mamário"){
+     sugestao="BI-RADS 2 (sugestão)";
+     justificativa.push(caso+" é um achado tipicamente benigno quando apresenta os critérios usuais.");
+   } else {
+     sugestao="Revisão necessária";
+     justificativa.push("O caso especial selecionado exige conferência das características completas antes da classificação.");
+   }
+ } else if(tipo==="Nódulo (massa)"){
+   const forma=valor("forma");
+   const orient=valor("orientacao");
+   const margem=valor("margem");
+   const sinais=[];
+   if(forma==="Irregular") sinais.push("forma irregular");
+   if(orient==="Não paralela") sinais.push("orientação não paralela");
+   if(["Indistintas","Angulares","Microlobuladas","Espiculadas"].includes(margem)) sinais.push("margens não circunscritas ("+margem.toLowerCase()+")");
+   if(valor("halo")==="Presente") sinais.push("halo ecogênico");
+   if(valor("calcificacoes")!=="Não identificadas") sinais.push("calcificações");
+   if(sinais.length){
+     sugestao="BI-RADS 4 — achado suspeito; subcategoria a definir";
+     justificativa.push("Descritores suspeitos identificados: "+sinais.join(", ")+".");
+     a.push("A forma irregular, a orientação não paralela e/ou as margens não circunscritas são sinais suspeitos. Não classificar como BI-RADS 3 apenas com base no tamanho.");
+   } else if(forma==="Oval"&&orient==="Paralela"&&margem==="Circunscritas"&&valor("ecogenicidade")!=="Mista sólida e cística"&&valor("calcificacoes")==="Não identificadas"){
+     sugestao="BI-RADS 3 — considerar somente se todos os critérios de provavelmente benigno forem confirmados";
+     justificativa.push("Morfologia oval, orientação paralela e margens circunscritas, sem os sinais suspeitos selecionados.");
+   } else {
+     sugestao="Indeterminado — revisão médica necessária";
+     justificativa.push("Os descritores preenchidos não permitem sugerir uma categoria com segurança.");
+   }
+   if(valor("posterior")==="Sombra acústica posterior") a.push("Sombra acústica posterior: interpretar em conjunto com a morfologia e o contexto.");
+   if(valor("elastografia")==="Rígida") a.push("Elastografia rígida: dado complementar, não classifica isoladamente.");
+ } else if(tipo==="Lesão não nodular (NML)"){
+   sugestao="Indeterminado — revisão médica necessária";
+   justificativa.push("A distribuição e os achados associados da lesão não nodular precisam ser avaliados em conjunto; não há classificação automática segura por esses campos isolados.");
+ }
+ if(valor("axilaD")==="Linfonodos com alterações suspeitas"||valor("axilaE")==="Linfonodos com alterações suspeitas"){
+   a.push("Linfonodos axilares assinalados como suspeitos: revisar córtex, hilo e vascularidade.");
+   if(sugestao.startsWith("BI-RADS 1")||sugestao.startsWith("BI-RADS 2")||sugestao.startsWith("BI-RADS 3")) sugestao="Revisão necessária — achado axilar suspeito pode alterar a avaliação final";
+ }
+ const texto="<strong>Sugestão automática: "+sugestao+".</strong><br>"+justificativa.join(" ")+"<br>"+(a.length?a.join(" "):"Confira todos os descritores e as imagens do exame.")+"<br><small>Esta é uma sugestão auxiliar, não um diagnóstico. A categoria final e a conduta devem ser confirmadas pelo profissional responsável. A subcategoria 4A/4B/4C não é definida automaticamente quando os dados são insuficientes.</small>";
+ document.getElementById("alertaDescritores").innerHTML=texto;
+}
 function gerarLaudo(){
 let texto=`ULTRASSONOGRAFIA MAMÁRIA E AXILAR
 
