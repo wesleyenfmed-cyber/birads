@@ -593,7 +593,7 @@ function analisarDescritores(){
        justificativas.push("Conjunto de múltiplos descritores morfológicos suspeitos e achado associado: "+suspeitos.join(", ")+".");
        alertas.push("A categoria 5 exige impressão global de probabilidade de malignidade ≥95%; confirme cuidadosamente as imagens antes de validar.");
      } else {
-       categoria="4"; titulo="BI-RADS 4 — achado suspeito";
+       categoria="4A"; titulo="BI-RADS 4A — achado suspeito; subcategoria provisória";
        justificativas.push("Descritores suspeitos registrados: "+suspeitos.join(", ")+".");
        alertas.push("Não classificar como BI-RADS 3 diante de descritor morfológico suspeito. A subcategoria 4A/4B/4C depende do grau global de suspeição.");
      }
@@ -616,10 +616,10 @@ function analisarDescritores(){
  }
  if(axilaSuspeita){
    alertas.push("Linfonodo(s) axilar(es) assinalado(s) como suspeito(s): revisar córtex, hilo gorduroso, formato e vascularização. Integrar esse achado à avaliação global.");
-   if(categoria==="1"||categoria==="2"||categoria==="3"){categoria="4";titulo="BI-RADS 4 — achado suspeito, incluindo avaliação axilar";}
+   if(categoria==="1"||categoria==="2"||categoria==="3"){categoria="4A";titulo="BI-RADS 4A — achado suspeito, incluindo avaliação axilar";}
  }
  const select=document.getElementById("birads");
- if(select && ["0","1","2","3","4","5"].includes(categoria)) select.value=categoria;
+ if(select && ["0","1","2","3","4A","4B","4C","5"].includes(categoria)) select.value=categoria;
  const texto="<strong>Sugestão automática: "+titulo+".</strong><br>"+justificativas.join(" ")+"<br>"+(alertas.length?alertas.join(" "):"Confira as imagens e confirme os descritores.")+"<br><small>Sugestão auxiliar para revisão do profissional responsável. BI-RADS 5 requer avaliação global altamente sugestiva (≥95%); BI-RADS 6 é reservado a malignidade comprovada por biópsia. A ferramenta não substitui a interpretação das imagens completas.</small>";
  document.getElementById("alertaDescritores").innerHTML=texto;
 }
