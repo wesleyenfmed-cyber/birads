@@ -306,7 +306,7 @@ ULTRASSONOGRAFIA MAMÁRIA E AXILAR
 
 <div class="card no-print">
 <h2>Análise auxiliar de achados</h2>
-<p><small>Destaca descritores que merecem revisão. Não atribui categoria BI-RADS automaticamente.</small></p>
+<p><small>Analisa os descritores registrados e sugere uma categoria BI-RADS para conferência.</small></p>
 <div id="alertaDescritores" class="item">Preencha os descritores e clique em Analisar achados.</div>
 <button type="button" class="secondary" onclick="analisarDescritores()">ANALISAR ACHADOS</button>
 </div>
@@ -551,56 +551,76 @@ renderLesoes();
 }
 
 function analisarDescritores(){
- const a=[];
- let sugestao="Indeterminado";
- let justificativa=[];
+ const alertas=[];
+ const justificativas=[];
+ let categoria="0";
+ let titulo="BI-RADS 0 — avaliação incompleta";
  const temAchado=valor("status")==="Com achados focais";
  const tipo=valor("tipo");
+ const axilaSuspeita=valor("axilaD")==="Linfonodos com alterações suspeitas"||valor("axilaE")==="Linfonodos com alterações suspeitas";
 
  if(!temAchado){
-   sugestao="BI-RADS 1 (sugestão)";
-   justificativa.push("Não foram selecionados achados focais.");
+   categoria="1"; titulo="BI-RADS 1 — negativo";
+   justificativas.push("Nenhum achado focal foi registrado.");
  } else if(tipo==="Caso especial benigno"){
    const caso=valor("caso");
    if(caso==="Cisto simples"||caso==="Linfonodo intramamário típico"||caso==="Implante mamário"){
-     sugestao="BI-RADS 2 (sugestão)";
-     justificativa.push(caso+" é um achado tipicamente benigno quando apresenta os critérios usuais.");
+     categoria="2"; titulo="BI-RADS 2 — achado benigno";
+     justificativas.push(caso+": classificar como benigno se a morfologia típica estiver confirmada.");
+   } else if(caso==="Microcistos agrupados"||caso==="Cisto complicado"){
+     categoria="3"; titulo="BI-RADS 3 — provavelmente benigno";
+     justificativas.push(caso+": padrão que pode ser provavelmente benigno quando isolado e com critérios típicos.");
    } else {
-     sugestao="Revisão necessária";
-     justificativa.push("O caso especial selecionado exige conferência das características completas antes da classificação.");
+     categoria="0"; titulo="BI-RADS 0 — completar avaliação";
+     justificativas.push("Necessário caracterizar melhor o achado especial antes da categoria final.");
    }
  } else if(tipo==="Nódulo (massa)"){
-   const forma=valor("forma");
-   const orient=valor("orientacao");
-   const margem=valor("margem");
-   const sinais=[];
-   if(forma==="Irregular") sinais.push("forma irregular");
-   if(orient==="Não paralela") sinais.push("orientação não paralela");
-   if(["Indistintas","Angulares","Microlobuladas","Espiculadas"].includes(margem)) sinais.push("margens não circunscritas ("+margem.toLowerCase()+")");
-   if(valor("halo")==="Presente") sinais.push("halo ecogênico");
-   if(valor("calcificacoes")!=="Não identificadas") sinais.push("calcificações");
-   if(sinais.length){
-     sugestao="BI-RADS 4 — achado suspeito; subcategoria a definir";
-     justificativa.push("Descritores suspeitos identificados: "+sinais.join(", ")+".");
-     a.push("A forma irregular, a orientação não paralela e/ou as margens não circunscritas são sinais suspeitos. Não classificar como BI-RADS 3 apenas com base no tamanho.");
-   } else if(forma==="Oval"&&orient==="Paralela"&&margem==="Circunscritas"&&valor("ecogenicidade")!=="Mista sólida e cística"&&valor("calcificacoes")==="Não identificadas"){
-     sugestao="BI-RADS 3 — considerar somente se todos os critérios de provavelmente benigno forem confirmados";
-     justificativa.push("Morfologia oval, orientação paralela e margens circunscritas, sem os sinais suspeitos selecionados.");
+   const forma=valor("forma"), orient=valor("orientacao"), margem=valor("margem");
+   const ecogenicidade=valor("ecogenicidade"), posterior=valor("posterior");
+   const suspeitos=[];
+   if(forma==="Irregular") suspeitos.push("forma irregular");
+   if(orient==="Não paralela") suspeitos.push("orientação não paralela");
+   if(["Indistintas","Angulares","Microlobuladas","Espiculadas"].includes(margem)) suspeitos.push("margens não circunscritas ("+margem.toLowerCase()+")");
+   if(valor("halo")==="Presente") suspeitos.push("halo ecogênico");
+   if(valor("calcificacoes")!=="Não identificadas") suspeitos.push("calcificações");
+   if(posterior==="Sombra acústica posterior") suspeitos.push("sombra acústica posterior");
+   if(valor("elastografia")==="Rígida") alertas.push("Elastografia rígida é dado complementar e não define a categoria isoladamente.");
+   if(suspeitos.length){
+     const sinaisMaiores=[forma==="Irregular",orient==="Não paralela",["Angulares","Microlobuladas","Espiculadas"].includes(margem),valor("halo")==="Presente"].filter(Boolean).length;
+     const sinaisAssociados=[posterior==="Sombra acústica posterior",document.querySelectorAll('input[name="adicional"]:checked').length>0].filter(Boolean).length;
+     if(sinaisMaiores>=3 && sinaisAssociados>=1){
+       categoria="5"; titulo="BI-RADS 5 — altamente sugestivo de malignidade";
+       justificativas.push("Conjunto de múltiplos descritores morfológicos suspeitos e achado associado: "+suspeitos.join(", ")+".");
+       alertas.push("A categoria 5 exige impressão global de probabilidade de malignidade ≥95%; confirme cuidadosamente as imagens antes de validar.");
+     } else {
+       categoria="4"; titulo="BI-RADS 4 — achado suspeito";
+       justificativas.push("Descritores suspeitos registrados: "+suspeitos.join(", ")+".");
+       alertas.push("Não classificar como BI-RADS 3 diante de descritor morfológico suspeito. A subcategoria 4A/4B/4C depende do grau global de suspeição.");
+     }
+   } else if(forma==="Oval"&&orient==="Paralela"&&margem==="Circunscritas"&&ecogenicidade!=="Mista sólida e cística"&&valor("calcificacoes")==="Não identificadas"){
+     categoria="3"; titulo="BI-RADS 3 — provavelmente benigno";
+     justificativas.push("Nódulo oval, paralelo e circunscrito, sem os descritores suspeitos selecionados; padrão clássico que pode ser provavelmente benigno após avaliação diagnóstica completa.");
    } else {
-     sugestao="Indeterminado — revisão médica necessária";
-     justificativa.push("Os descritores preenchidos não permitem sugerir uma categoria com segurança.");
+     categoria="0"; titulo="BI-RADS 0 — completar caracterização";
+     justificativas.push("Os campos selecionados não formam um padrão benigno clássico nem permitem definir com segurança a suspeição. Completar a avaliação do nódulo.");
    }
-   if(valor("posterior")==="Sombra acústica posterior") a.push("Sombra acústica posterior: interpretar em conjunto com a morfologia e o contexto.");
-   if(valor("elastografia")==="Rígida") a.push("Elastografia rígida: dado complementar, não classifica isoladamente.");
  } else if(tipo==="Lesão não nodular (NML)"){
-   sugestao="Indeterminado — revisão médica necessária";
-   justificativa.push("A distribuição e os achados associados da lesão não nodular precisam ser avaliados em conjunto; não há classificação automática segura por esses campos isolados.");
+   const assoc=valor("associadosNML"), dist=valor("distribuicao");
+   if(assoc==="Calcificações"||assoc==="Distorção arquitetural"||assoc==="Alteração ductal"){
+     categoria="4"; titulo="BI-RADS 4 — achado suspeito";
+     justificativas.push("Lesão não nodular com achado associado suspeito ("+assoc+") e distribuição "+dist.toLowerCase()+".");
+   } else {
+     categoria="0"; titulo="BI-RADS 0 — completar caracterização";
+     justificativas.push("Lesão não nodular registrada. É necessária caracterização adicional e correlação com as imagens antes da categoria final.");
+   }
  }
- if(valor("axilaD")==="Linfonodos com alterações suspeitas"||valor("axilaE")==="Linfonodos com alterações suspeitas"){
-   a.push("Linfonodos axilares assinalados como suspeitos: revisar córtex, hilo e vascularidade.");
-   if(sugestao.startsWith("BI-RADS 1")||sugestao.startsWith("BI-RADS 2")||sugestao.startsWith("BI-RADS 3")) sugestao="Revisão necessária — achado axilar suspeito pode alterar a avaliação final";
+ if(axilaSuspeita){
+   alertas.push("Linfonodo(s) axilar(es) assinalado(s) como suspeito(s): revisar córtex, hilo gorduroso, formato e vascularização. Integrar esse achado à avaliação global.");
+   if(categoria==="1"||categoria==="2"||categoria==="3"){categoria="4";titulo="BI-RADS 4 — achado suspeito, incluindo avaliação axilar";}
  }
- const texto="<strong>Sugestão automática: "+sugestao+".</strong><br>"+justificativa.join(" ")+"<br>"+(a.length?a.join(" "):"Confira todos os descritores e as imagens do exame.")+"<br><small>Esta é uma sugestão auxiliar, não um diagnóstico. A categoria final e a conduta devem ser confirmadas pelo profissional responsável. A subcategoria 4A/4B/4C não é definida automaticamente quando os dados são insuficientes.</small>";
+ const select=document.getElementById("birads");
+ if(select && ["0","1","2","3","4","5"].includes(categoria)) select.value=categoria;
+ const texto="<strong>Sugestão automática: "+titulo+".</strong><br>"+justificativas.join(" ")+"<br>"+(alertas.length?alertas.join(" "):"Confira as imagens e confirme os descritores.")+"<br><small>Sugestão auxiliar para revisão do profissional responsável. BI-RADS 5 requer avaliação global altamente sugestiva (≥95%); BI-RADS 6 é reservado a malignidade comprovada por biópsia. A ferramenta não substitui a interpretação das imagens completas.</small>";
  document.getElementById("alertaDescritores").innerHTML=texto;
 }
 function gerarLaudo(){
